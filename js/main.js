@@ -9,6 +9,8 @@ import { amortir } from './outils.js';
 import { Parcours } from './parcours.js';
 import { Particules } from './particules.js';
 
+const FOV_MAX = 58;      // champ de vision vertical, en degrés
+const DISTANCE_CAMERA = 8.3; // entre la caméra et l'oiseau en vol
 const MARGE_BORD = 1.7;  // place gardée à l'écran pour l'aile, en mètres
 const DUREE_CHUTE = 1.3; // secondes entre l'accident et l'écran de Game Over
 
@@ -17,7 +19,7 @@ class Jeu {
     this.rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, powerPreference: 'high-performance' });
     this.rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(58, 1, 0.3, 400);
+    this.camera = new THREE.PerspectiveCamera(FOV_MAX, 1, 0.3, 400);
     this.viseeCamera = new THREE.Vector3();
 
     this.interface = new Interface();
@@ -51,10 +53,14 @@ class Jeu {
     const l = window.innerWidth, h = window.innerHeight;
     this.rendu.setSize(l, h, false);
     this.camera.aspect = l / h;
+    // Écran très large (barre de Safari affichée…) : on resserre le champ de vision,
+    // sinon les bords de l'écran seraient plus loin que les limites de la piste.
+    const pente = (MONDE.demiLargeur + MARGE_BORD) / (DISTANCE_CAMERA * this.camera.aspect);
+    this.camera.fov = Math.min(FOV_MAX, 2 * THREE.MathUtils.radToDeg(Math.atan(pente)));
     this.camera.updateProjectionMatrix();
 
     // La caméra suit juste assez pour que l'oiseau, en bout de piste, frôle le bord de l'écran
-    const demiVue = 8.3 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
+    const demiVue = DISTANCE_CAMERA * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
     const ecartMax = Math.max(demiVue - MARGE_BORD, 0);
     this.suiviCamera = THREE.MathUtils.clamp(1 - ecartMax / MONDE.demiLargeur, 0, 1);
   }

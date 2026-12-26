@@ -54,6 +54,10 @@ Importez le dépôt sur [vercel.com/new](https://vercel.com/new) avec le préré
 npx vercel --prod
 ```
 
+### Après une modification
+
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=3` (`?v=4`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+
 ## Jouer sur iPhone
 
 1. Ouvrez l'adresse HTTPS dans Safari et tournez le téléphone en paysage (verrouillage de l'orientation désactivé).
