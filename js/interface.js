@@ -1,5 +1,6 @@
-// Tout ce qui touche au DOM : écrans, compteurs, jauge, messages, record.
-import { CARBURANT, CLE_RECORD } from './config.js';
+// Tout ce qui touche au DOM : écrans, compteurs, jauge, messages, classements.
+import { CARBURANT, CONFIG } from './config.js';
+import { lireTop } from './scores.js';
 
 const $ = (id) => document.getElementById(id);
 const metres = (n) => `${Math.floor(n).toLocaleString('fr-FR')} m`;
@@ -9,46 +10,103 @@ function ecrire(element, texte) {
   if (element.textContent !== texte) element.textContent = texte;
 }
 
+/** Boutons radio, un par mode de jeu. */
+function creerChoixModes(conteneur, groupe, choisi, surChoix) {
+  conteneur.replaceChildren(...Object.entries(CONFIG).map(([id, { nom }]) => {
+    const etiquette = document.createElement('label');
+    etiquette.className = `choix-mode ${id}`;
+    const radio = document.createElement('input');
+    Object.assign(radio, { type: 'radio', name: groupe, value: id, checked: id === choisi });
+    radio.addEventListener('change', () => surChoix(id));
+    const texte = document.createElement('span');
+    texte.textContent = nom;
+    etiquette.append(radio, texte);
+    return etiquette;
+  }));
+}
+
+/** Remplit une liste avec le Top 10 d'un mode ; `rang` met en valeur la partie qui vient de finir. */
+function remplirTop(liste, mode, rang = 0) {
+  const top = lireTop(mode);
+  liste.replaceChildren(...top.map(({ distance, date }, i) => {
+    const ligne = document.createElement('li');
+    ligne.classList.toggle('actuel', i + 1 === rang);
+    const d = document.createElement('strong');
+    d.textContent = metres(distance);
+    const jour = document.createElement('span');
+    jour.textContent = date ? new Date(date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : '';
+    ligne.append(d, jour);
+    return ligne;
+  }));
+  if (!top.length) {
+    const vide = document.createElement('li');
+    vide.className = 'vide';
+    vide.textContent = 'Aucune partie pour le moment.';
+    liste.append(vide);
+  }
+}
+
 export class Interface {
   constructor() {
     this.boutonJouer = $('btn-jouer');
     this.boutonRejouer = $('btn-rejouer');
-    this.record = this.lireRecord();
-    this.afficherRecord();
+    this.boutonMenu = $('btn-menu');
     this.proposerPleinEcran();
+    $('btn-top').addEventListener('click', () => this.ouvrirTop());
+    $('btn-retour').addEventListener('click', () => {
+      this.changerEtat('accueil');
+      $('btn-top').focus({ preventScroll: true });
+    });
   }
 
   /** Safari sur iPhone n'offre pas le plein écran aux sites : on passe par l'écran d'accueil. */
   proposerPleinEcran() {
     const enAppli = navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
     if (!/iPhone|iPod/.test(navigator.userAgent) || enAppli) return;
-    $('aide-accueil').textContent = 'Pour jouer en plein écran : Partager, puis « Sur l’écran d’accueil ».';
+    $('aide-accueil').textContent = 'Plein écran : Partager, puis « Sur l’écran d’accueil ».';
   }
 
-  // Le stockage peut être bloqué (navigation privée) : le jeu continue sans record persistant.
-  lireRecord() {
-    try { return Number(localStorage.getItem(CLE_RECORD)) || 0; } catch { return 0; }
+  // ---------- Réglages de l'accueil ----------
+
+  surMode(choisi, surChoix) {
+    creerChoixModes($('modes'), 'mode', choisi, surChoix);
   }
 
-  enregistrerRecord(distance) {
-    this.record = distance;
-    try { localStorage.setItem(CLE_RECORD, String(distance)); } catch { /* ignoré */ }
-    this.afficherRecord();
+  surSensibilite(valeur, surChangement) {
+    const curseur = $('sensibilite');
+    const afficher = () => ecrire($('sensibilite-valeur'), `${Math.round(curseur.value * 100)} %`);
+    curseur.value = valeur;
+    afficher();
+    curseur.addEventListener('input', () => {
+      afficher();
+      surChangement(Number(curseur.value));
+    });
   }
 
-  afficherRecord() {
-    ecrire($('record'), metres(this.record));
-    ecrire($('record-accueil'), this.record ? `Votre record : ${metres(this.record)}` : '');
+  afficherRecord(mode) {
+    this.mode = mode;
+    ecrire($('record-nom'), `Record ${CONFIG[mode].nom}`);
+    ecrire($('record'), metres(lireTop(mode)[0]?.distance ?? 0));
+  }
+
+  ouvrirTop() {
+    creerChoixModes($('top-modes'), 'top-mode', this.mode, (id) => remplirTop($('top-liste'), id));
+    remplirTop($('top-liste'), this.mode);
+    this.changerEtat('scores');
+    $('btn-retour').focus({ preventScroll: true });
   }
 
   pret() {
     this.boutonJouer.disabled = false;
     this.boutonJouer.textContent = 'Jouer';
+    $('btn-top').disabled = false;
     this.boutonJouer.focus({ preventScroll: true });
   }
 
   /** Les écrans visibles dépendent uniquement de cet attribut (voir style.css). */
   changerEtat(etat) { document.body.dataset.etat = etat; }
+
+  // ---------- En jeu ----------
 
   actualiser(distance, carburant) {
     ecrire($('distance'), metres(distance));
@@ -67,12 +125,14 @@ export class Interface {
     this.minuterie = setTimeout(() => m.classList.remove('visible'), duree);
   }
 
-  afficherFin({ choc, distance }) {
-    const nouveauRecord = distance > this.record;
-    if (nouveauRecord) this.enregistrerRecord(distance);
-    $('fin-cause').textContent = choc ? 'Vous avez percuté un obstacle.' : 'Plus une goutte de carburant.';
-    $('fin-distance').textContent = metres(distance);
-    $('fin-detail').textContent = nouveauRecord ? 'Nouveau record !' : `Record : ${metres(this.record)}`;
+  afficherFin({ choc, distance, rang, mode }) {
+    ecrire($('fin-cause'), choc ? 'Vous avez percuté un obstacle.' : 'Plus une goutte de carburant.');
+    ecrire($('fin-distance'), metres(distance));
+    ecrire($('fin-detail'), rang === 1 ? 'Nouveau record !'
+      : rang ? `${rang}e de votre Top 10` : 'Pas dans le Top 10 cette fois.');
+    ecrire($('fin-top-titre'), `Top 10 ${CONFIG[mode].nom}`);
+    remplirTop($('fin-liste'), mode, rang);
+    this.afficherRecord(mode);
     this.changerEtat('fin');
     this.boutonRejouer.focus({ preventScroll: true });
   }

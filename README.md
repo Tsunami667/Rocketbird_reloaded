@@ -2,18 +2,29 @@
 
 Jeu 3D pour navigateur inspiré du classique mobile RocketBird : un petit oiseau jaune, une fusée sur le dos et une planète verdoyante remplie d'obstacles. Écrit en HTML, CSS et JavaScript avec [Three.js](https://threejs.org/), chargé depuis un CDN : rien à installer ni à compiler.
 
+## Modes de jeu
+
+| Mode | Vitesse (m/s) | Particularités |
+| --- | --- | --- |
+| Facile | 14 à 32 | Peu d'obstacles, carburant généreux |
+| Normal | 18 à 44 | L'équilibre de base |
+| Difficile | 23 à 53 | Parcours dense, carburant serré |
+| Turbo Rocket | 26 à 60 | Nuit et pluie, accélération brutale, passages étroits |
+
+La vitesse augmente avec la distance parcourue, jusqu'au plafond du mode.
+
 ## Règles
 
 - L'oiseau avance tout seul, de plus en plus vite.
 - Chaque étoile rend du carburant. Seule la distance parcourue compte.
 - La partie s'arrête au premier obstacle touché ou quand la jauge est vide.
-- La meilleure distance est conservée dans le navigateur (`localStorage`).
+- Les 10 meilleures distances de chaque mode sont conservées dans le navigateur (`localStorage`).
 
 ## Contrôles
 
-Les trois modes fonctionnent en même temps.
+Les trois fonctionnent en même temps. Le curseur **Sensibilité** de l'accueil règle le gyroscope et le tactile.
 
-| Mode | Utilisation |
+| Contrôle | Utilisation |
 | --- | --- |
 | Gyroscope | Téléphone en paysage, inclinez-le à gauche ou à droite comme un volant |
 | Tactile | Glissez le doigt à gauche ou à droite (la souris fonctionne aussi) |
@@ -56,7 +67,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=7` (`?v=8`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=8` (`?v=9`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 
@@ -80,7 +91,7 @@ index.html          Structure de la page et import de Three.js
 css/style.css       Interface et écrans
 manifest.webmanifest  Mode appli (écran d'accueil), avec icones/
 js/main.js          Boucle de jeu, états, caméra
-js/config.js        Tous les réglages (vitesse, carburant, sensibilité…)
+js/config.js        Tous les réglages, dont CONFIG : les paramètres des 4 modes
 js/controles.js     Gyroscope, tactile, clavier
 js/parcours.js      Génération des obstacles et étoiles, collisions
 js/monde.js         Ciel, lumières, ombres, décor
@@ -88,7 +99,9 @@ js/sol.js           Texture procédurale du sol
 js/oiseau.js        Oiseau et fusée
 js/modeles.js       Modèles low-poly
 js/particules.js    Flammes, fumée, éclats
-js/interface.js     Compteurs, jauge, écrans, record
+js/pluie.js         Pluie du mode Turbo Rocket
+js/scores.js        Top 10 par mode et préférences enregistrées
+js/interface.js     Compteurs, jauge, écrans, classements
 js/outils.js        Courbure du monde (vertex shader) et matériaux cartoon
 ```
 

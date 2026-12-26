@@ -1,4 +1,47 @@
 // Tous les réglages du jeu sont réunis ici pour faciliter l'équilibrage.
+
+/**
+ * Les 4 modes de jeu.
+ *  baseSpeed         vitesse de départ, en mètres par seconde
+ *  maxSpeed          plafond de vitesse
+ *  accelerationRate  vitesse gagnée tous les 100 m parcourus
+ *  fuelDrainRate     carburant perdu par seconde au départ (le double à vitesse maximale)
+ *  starFuelGain      carburant rendu par étoile (réservoir : 100)
+ *  starSpawnRate     nombre moyen d'étoiles entre deux rangées d'obstacles (0 à 2)
+ *  obstacleDensity   1 = normal ; joue sur le nombre d'obstacles et l'écart entre rangées
+ *  corridorMargin    espace libre garanti de chaque côté de l'oiseau
+ *  corridorShift     ampleur des détours imposés (à garder sous 0.8 pour rester faisable)
+ *  riskyStars        part des étoiles posées au ras d'un obstacle
+ */
+export const CONFIG = {
+  facile: {
+    nom: 'Facile',
+    baseSpeed: 14, maxSpeed: 32, accelerationRate: 0.6,
+    fuelDrainRate: 2.3, starFuelGain: 9, starSpawnRate: 1.3,
+    obstacleDensity: 0.7, corridorMargin: 1.5, corridorShift: 0.45, riskyStars: 0.2,
+  },
+  normal: {
+    nom: 'Normal',
+    baseSpeed: 18, maxSpeed: 44, accelerationRate: 1,
+    fuelDrainRate: 3, starFuelGain: 8, starSpawnRate: 1.15,
+    obstacleDensity: 1, corridorMargin: 1.1, corridorShift: 0.55, riskyStars: 0.4,
+  },
+  difficile: {
+    nom: 'Difficile',
+    baseSpeed: 23, maxSpeed: 53, accelerationRate: 1.5,
+    fuelDrainRate: 3.6, starFuelGain: 8, starSpawnRate: 1.1,
+    obstacleDensity: 1.2, corridorMargin: 0.95, corridorShift: 0.6, riskyStars: 0.5,
+  },
+  turbo: {
+    nom: 'Turbo Rocket',
+    baseSpeed: 26, maxSpeed: 60, accelerationRate: 2.4,
+    fuelDrainRate: 4, starFuelGain: 8, starSpawnRate: 1.15,
+    obstacleDensity: 1.35, corridorMargin: 0.85, corridorShift: 0.68, riskyStars: 0.6,
+    nuit: true, // ambiance nuit et pluie, fusée à flamme bleue
+  },
+};
+export const MODE_DEFAUT = 'normal';
+
 // Repère : l'oiseau reste en z = 0 et regarde vers -z ; c'est le monde qui défile vers +z.
 
 export const MONDE = {
@@ -10,9 +53,6 @@ export const MONDE = {
 
 export const VOL = {
   altitude: 1.7,
-  vitesseDepart: 18,    // unités (= mètres) par seconde
-  vitesseMax: 46,
-  tempsAcceleration: 70, // plus c'est grand, plus l'accélération est douce
   vitesseLaterale: 13,
   reactivite: 11,       // rapidité avec laquelle l'oiseau rejoint sa cible
   rayon: 0.5,           // rayon de collision, un peu plus petit que le visuel
@@ -20,31 +60,30 @@ export const VOL = {
 
 export const CARBURANT = {
   max: 100,
-  consoDepart: 3,       // unités par seconde au début…
-  consoMax: 6,          // …et à la vitesse maximale
-  parEtoile: 8,
+  facteurVitesseMax: 2, // la consommation est doublée à la vitesse maximale
   seuilMoyen: 50,
   seuilBas: 25,
 };
 
-// Nouvelle clé : l'ancienne (« rocketbird.record ») mélangeait distance et bonus d'étoiles.
-export const CLE_RECORD = 'rocketbird.distance';
+export const TAILLE_TOP = 10;
+export const STOCKAGE = {
+  top: 'rocketbird.top10.',        // suivi de l'identifiant du mode
+  mode: 'rocketbird.mode',
+  sensibilite: 'rocketbird.sensibilite',
+  ancienRecord: 'rocketbird.distance', // record unique des versions précédentes
+};
 
 export const PARCOURS = {
   premiereRangee: -55,
-  intervalleDepart: 1.4, // secondes entre deux rangées d'obstacles
+  intervalleDepart: 1.4, // secondes entre deux rangées, pour une densité de 1
   intervalleMin: 0.75,
-  margeCouloir: 1.1,     // espace libre garanti de chaque côté de l'oiseau
   rayonEtoile: 1.4,
-  chanceEtoile: 0.85,    // probabilité d'avoir une étoile entre deux rangées
-  chanceDouble: 0.4,     // probabilité d'en ajouter une seconde
-  chanceRisque: 0.4,     // part des étoiles posées tout près d'un obstacle
-  ecartEtoile: 3.5,      // distance maximale des autres au couloir libre
+  ecartEtoile: 3.5,      // distance maximale d'une étoile au couloir libre
 };
 
 export const CONTROLES = {
   gyroZoneMorte: 2.5,    // degrés ignorés autour de l'horizontale
-  gyroAngleMax: 24,      // degrés pour braquer à fond
+  gyroAngleMax: 24,      // degrés pour braquer à fond, à sensibilité 1
   gyroLissage: 12,
   clavierLissage: 14,
   glisseLargeur: 0.45,   // fraction d'écran à parcourir pour traverser la piste

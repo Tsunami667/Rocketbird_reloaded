@@ -14,7 +14,7 @@
   <meta name="description" content="RocketBird Reloaded : un petit oiseau, une fusée et une planète pleine d'obstacles.">
   <title>RocketBird Reloaded</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐤</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
 
   <!-- Three.js est chargé depuis un CDN, sans étape de build.
        Le suffixe ?v=N évite que le navigateur garde d'anciens fichiers :
@@ -24,16 +24,18 @@
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-        "./js/config.js": "./js/config.js?v=7",
-        "./js/controles.js": "./js/controles.js?v=7",
-        "./js/interface.js": "./js/interface.js?v=7",
-        "./js/modeles.js": "./js/modeles.js?v=7",
-        "./js/monde.js": "./js/monde.js?v=7",
-        "./js/oiseau.js": "./js/oiseau.js?v=7",
-        "./js/outils.js": "./js/outils.js?v=7",
-        "./js/sol.js": "./js/sol.js?v=7",
-        "./js/parcours.js": "./js/parcours.js?v=7",
-        "./js/particules.js": "./js/particules.js?v=7"
+        "./js/config.js": "./js/config.js?v=8",
+        "./js/controles.js": "./js/controles.js?v=8",
+        "./js/interface.js": "./js/interface.js?v=8",
+        "./js/modeles.js": "./js/modeles.js?v=8",
+        "./js/monde.js": "./js/monde.js?v=8",
+        "./js/oiseau.js": "./js/oiseau.js?v=8",
+        "./js/outils.js": "./js/outils.js?v=8",
+        "./js/pluie.js": "./js/pluie.js?v=8",
+        "./js/scores.js": "./js/scores.js?v=8",
+        "./js/sol.js": "./js/sol.js?v=8",
+        "./js/parcours.js": "./js/parcours.js?v=8",
+        "./js/particules.js": "./js/particules.js?v=8"
       }
     }
   </script>
@@ -52,7 +54,7 @@
       <div class="jauge"><div id="jauge-niveau"></div></div>
     </div>
     <div class="compteur droite">
-      <span class="etiquette">Record</span>
+      <span class="etiquette" id="record-nom">Record</span>
       <strong id="record">0 m</strong>
     </div>
   </div>
@@ -61,20 +63,45 @@
 
   <!-- Écran d'accueil -->
   <section id="ecran-accueil" class="ecran">
-    <h1>RocketBird<span>Reloaded</span></h1>
-    <p>Évitez les obstacles et attrapez les étoiles pour garder du carburant.</p>
-    <button id="btn-jouer" class="bouton" disabled>Chargement…</button>
-    <p class="aide" id="aide-accueil">Inclinez le téléphone, glissez le doigt,<br>ou utilisez <kbd>←</kbd> <kbd>→</kbd> / <kbd>Q</kbd> <kbd>D</kbd>.</p>
-    <p class="aide" id="record-accueil"></p>
+    <h1>RocketBird <span>Reloaded</span></h1>
+    <div id="modes" class="modes" role="radiogroup" aria-label="Mode de jeu"></div>
+    <label class="reglage">
+      <span>Sensibilité</span>
+      <input id="sensibilite" type="range" min="0.5" max="2" step="0.1" value="1">
+      <output id="sensibilite-valeur">100 %</output>
+    </label>
+    <div class="boutons">
+      <button id="btn-jouer" class="bouton" disabled>Chargement…</button>
+      <button id="btn-top" class="bouton secondaire" disabled>Top 10</button>
+    </div>
+    <p class="aide" id="aide-accueil">Inclinez le téléphone, glissez le doigt, ou <kbd>←</kbd> <kbd>→</kbd> / <kbd>Q</kbd> <kbd>D</kbd>.</p>
+    <p class="aide" id="erreur" role="alert"></p>
+  </section>
+
+  <!-- Classements, ouverts depuis l'accueil -->
+  <section id="ecran-scores" class="ecran">
+    <h2>Top 10</h2>
+    <div id="top-modes" class="modes" role="radiogroup" aria-label="Classement à afficher"></div>
+    <ol id="top-liste" class="top deux-colonnes"></ol>
+    <button id="btn-retour" class="bouton">Retour</button>
   </section>
 
   <!-- Écran de fin de partie -->
   <section id="ecran-fin" class="ecran">
-    <h2>Game Over</h2>
-    <p id="fin-cause"></p>
-    <p class="distance-finale" id="fin-distance">0 m</p>
-    <p class="aide" id="fin-detail"></p>
-    <button id="btn-rejouer" class="bouton">Rejouer</button>
+    <div class="resultat">
+      <h2>Game Over</h2>
+      <p id="fin-cause"></p>
+      <p class="distance-finale" id="fin-distance">0 m</p>
+      <p class="rang" id="fin-detail"></p>
+      <div class="boutons">
+        <button id="btn-rejouer" class="bouton">Rejouer</button>
+        <button id="btn-menu" class="bouton secondaire">Menu</button>
+      </div>
+    </div>
+    <div class="classement">
+      <h3 id="fin-top-titre">Top 10</h3>
+      <ol id="fin-liste" class="top"></ol>
+    </div>
   </section>
 
   <!-- Affiché uniquement sur mobile tenu verticalement -->
@@ -90,10 +117,10 @@
       var bouton = document.getElementById('btn-jouer');
       bouton.disabled = true;
       bouton.textContent = 'Indisponible';
-      document.getElementById('record-accueil').textContent = texte;
+      document.getElementById('erreur').textContent = texte;
     }
   </script>
-  <script type="module" src="js/main.js?v=7"
+  <script type="module" src="js/main.js?v=8"
     onerror="afficherErreur('Le jeu n\'a pas pu se charger. Vérifiez la connexion et passez par un serveur local (voir README).')"></script>
 </body>
 </html>

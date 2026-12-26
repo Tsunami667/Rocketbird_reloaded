@@ -5,7 +5,17 @@ import { MODELES } from './modeles.js';
 import { MOTIF, creerTextureSol } from './sol.js';
 import { hasard, materiauDecor, materiauToon } from './outils.js';
 
-const HORIZON = '#ffe2b6'; // bas du ciel, repris par le brouillard
+// Le bas du ciel est repris par le brouillard : l'horizon se fond sans cassure.
+const AMBIANCES = {
+  jour: {
+    haut: '#4a9ddb', milieu: '#b5dcec', bas: '#ffe2b6', lune: 0, brouillard: [35, 230],
+    ciel: ['#c4e2ff', '#b7c274', 1.9], soleil: ['#ffd08c', 3], nuages: ['#cfc4c4', '#c0bccb'],
+  },
+  nuit: {
+    haut: '#0c1430', milieu: '#1f2d58', bas: '#41528a', lune: 1, brouillard: [30, 190],
+    ciel: ['#7f9be0', '#39506a', 1.7], soleil: ['#a9c0ff', 1.5], nuages: ['#39446b', '#2c375c'],
+  },
+};
 
 function creerCiel() {
   const ciel = new THREE.Mesh(
@@ -13,18 +23,22 @@ function creerCiel() {
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, depthTest: false,
       uniforms: {
-        haut: { value: new THREE.Color('#4a9ddb') },
-        milieu: { value: new THREE.Color('#b5dcec') },
-        bas: { value: new THREE.Color(HORIZON) },
+        haut: { value: new THREE.Color() },
+        milieu: { value: new THREE.Color() },
+        bas: { value: new THREE.Color() },
+        lune: { value: 0 },
       },
       vertexShader: `
         varying vec3 vDir;
         void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
-        uniform vec3 haut; uniform vec3 milieu; uniform vec3 bas; varying vec3 vDir;
+        uniform vec3 haut; uniform vec3 milieu; uniform vec3 bas; uniform float lune; varying vec3 vDir;
         void main() {
           float h = normalize(vDir).y;
           gl_FragColor = vec4(mix(mix(bas, milieu, smoothstep(-0.16, 0.12, h)), haut, smoothstep(0.05, 0.55, h)), 1.0);
+          float versLune = dot(normalize(vDir), normalize(vec3(0.3, 0.13, -1.0)));
+          gl_FragColor.rgb += lune * vec3(0.95, 0.93, 0.8)
+            * (smoothstep(0.9988, 0.9991, versLune) * 0.75 + pow(max(versLune, 0.0), 90.0) * 0.22);
           #include <colorspace_fragment>
         }`,
     }),
@@ -73,7 +87,8 @@ const basCote = (min, max) => (Math.random() < 0.5 ? -1 : 1) * hasard(min, max);
 
 export class Monde {
   constructor(scene) {
-    scene.fog = new THREE.Fog(HORIZON, 35, 230);
+    this.scene = scene;
+    scene.fog = new THREE.Fog('#ffffff', 35, 230);
     this.ciel = creerCiel();
     scene.add(this.ciel);
 
@@ -92,7 +107,7 @@ export class Monde {
     scene.add(sol);
 
     // Légèrement lumineux et bleuté, sinon le reflet du gazon assombrit les nuages
-    const materiauNuage = materiauToon({ color: '#cfc4c4', emissive: '#c0bccb', emissiveIntensity: 1 });
+    const materiauNuage = this.materiauNuage = materiauToon({});
     const poser = (min, max, eMin, eMax, teintes) => (o) => {
       o.position.set(basCote(min, max), 0, 0);
       o.rotation.y = hasard(-0.6, 0.6);
@@ -127,12 +142,30 @@ export class Monde {
         o.scale.set(e, e * 0.7, e);
       }, { vitesse: 0.3, materiau: materiauNuage, zMin: -200, zMax: 20 }),
     ];
+    this.changerAmbiance('jour');
   }
 
-  /** Fin d'après-midi : soleil doré assez bas, adouci par le bleu du ciel. */
+  /** Passe de la fin d'après-midi à la nuit, sans recompiler les matériaux. */
+  changerAmbiance(nom) {
+    const a = AMBIANCES[nom], u = this.ciel.material.uniforms;
+    for (const cle of ['haut', 'milieu', 'bas']) u[cle].value.set(a[cle]);
+    u.lune.value = a.lune;
+    Object.assign(this.scene.fog, { near: a.brouillard[0], far: a.brouillard[1] });
+    this.scene.fog.color.set(a.bas);
+    this.hemisphere.color.set(a.ciel[0]);
+    this.hemisphere.groundColor.set(a.ciel[1]);
+    this.hemisphere.intensity = a.ciel[2];
+    this.soleil.color.set(a.soleil[0]);
+    this.soleil.intensity = a.soleil[1];
+    this.materiauNuage.color.set(a.nuages[0]);
+    this.materiauNuage.emissive.set(a.nuages[1]);
+  }
+
+  /** Un astre assez bas (soleil doré ou lune) et le ciel ; les couleurs viennent de AMBIANCES. */
   creerLumieres(scene) {
-    scene.add(new THREE.HemisphereLight('#c4e2ff', '#b7c274', 1.9));
-    const soleil = new THREE.DirectionalLight('#ffd08c', 3);
+    this.hemisphere = new THREE.HemisphereLight();
+    scene.add(this.hemisphere);
+    const soleil = this.soleil = new THREE.DirectionalLight();
     soleil.position.set(-24, 30, 4); // à gauche, derrière le joueur : les façades visibles sont éclairées
     soleil.target.position.set(0, 0, -24);
     soleil.castShadow = true;

@@ -30,15 +30,16 @@ export function inclinaisonLaterale(beta, gamma, angle) {
 }
 
 /** Zone morte puis montée progressive, sans à-coup à la sortie de la zone. */
-export function axeDepuisInclinaison(degres) {
+export function axeDepuisInclinaison(degres, sensibilite = 1) {
   const { gyroZoneMorte: zone, gyroAngleMax: max } = CONTROLES;
-  const force = borner((Math.abs(degres) - zone) / (max - zone), 0, 1);
+  const force = borner(((Math.abs(degres) - zone) / (max - zone)) * sensibilite, 0, 1);
   return Math.sign(degres) * force;
 }
 
 export class Controles {
   constructor(surface) {
     this.surface = surface;
+    this.sensibilite = 1;     // réglée depuis l'accueil ; agit sur le gyroscope et le tactile
     this.touches = new Set();
     this.axeClavier = 0;
     this.gyroActif = false;   // passe à vrai dès qu'une mesure valide arrive
@@ -78,7 +79,7 @@ export class Controles {
       // Les ordinateurs sans capteur envoient parfois un événement vide
       if (e.beta === null || e.gamma === null) return;
       this.gyroActif = true;
-      this.cibleGyro = axeDepuisInclinaison(inclinaisonLaterale(e.beta, e.gamma, angleEcran()));
+      this.cibleGyro = axeDepuisInclinaison(inclinaisonLaterale(e.beta, e.gamma, angleEcran()), this.sensibilite);
     });
   }
 
@@ -94,7 +95,7 @@ export class Controles {
     s.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.pointeur?.id) return;
       const metresParPixel = (MONDE.demiLargeur * 2) / (window.innerWidth * CONTROLES.glisseLargeur);
-      this.glisse += (e.clientX - this.pointeur.x) * metresParPixel;
+      this.glisse += (e.clientX - this.pointeur.x) * metresParPixel * this.sensibilite;
       this.pointeur.x = e.clientX;
     });
     const lacher = (e) => { if (e.pointerId === this.pointeur?.id) this.pointeur = null; };
@@ -107,6 +108,7 @@ export class Controles {
   ecouterClavier() {
     window.addEventListener('keydown', (e) => {
       const sens = TOUCHES[e.key.toLowerCase()];
+      if (e.target instanceof HTMLInputElement) return; // curseur et choix du mode gardent leurs flèches
       if (!sens || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       this.touches.add(sens);

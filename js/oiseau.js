@@ -5,7 +5,7 @@ import { amortir, borner, courber, fusionner, hasard, materiauLisere, piece } fr
 
 const sphere = new THREE.SphereGeometry(1, 24, 18);
 const CUIR = '#7a4526', CUIR_FONCE = '#56301b', CUIVRE = '#c9793a', COUTURE = '#e3b57c';
-const SEGMENTS_ECHARPE = 14;
+
 
 /** Disque sombre au bord légèrement fondu. */
 function textureOmbre() {
@@ -16,6 +16,22 @@ function textureOmbre() {
   d.addColorStop(0, 'rgba(38,48,24,.72)');
   d.addColorStop(0.72, 'rgba(38,48,24,.62)');
   d.addColorStop(1, 'rgba(38,48,24,0)');
+  ctx.fillStyle = d;
+  ctx.fillRect(0, 0, 128, 128);
+  const texture = new THREE.CanvasTexture(toile);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** Halo qui s'éteint vers les bords, pour un mélange additif. */
+function textureLueur() {
+  const toile = document.createElement('canvas');
+  toile.width = toile.height = 128;
+  const ctx = toile.getContext('2d');
+  const d = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  d.addColorStop(0, '#ffffff');
+  d.addColorStop(0.4, '#5a5a5a');
+  d.addColorStop(1, '#000000');
   ctx.fillStyle = d;
   ctx.fillRect(0, 0, 128, 128);
   const texture = new THREE.CanvasTexture(toile);
@@ -34,7 +50,6 @@ export class Oiseau {
     this.construire();
     this.construireCasque();
     this.construireFusee();
-    this.construireEcharpe();
     this.figer();
     this.groupe.traverse((o) => { o.frustumCulled = false; });
 
@@ -47,7 +62,20 @@ export class Oiseau {
       })),
     );
     this.ombre.position.y = 0.07;
+    this.ombre.renderOrder = 1; // dessinée après la lueur, pour rester nette
     scene.add(this.ombre);
+
+    // Lueur de la fusée sur l'herbe, visible la nuit seulement
+    this.lueur = new THREE.Mesh(
+      new THREE.PlaneGeometry(9, 9, 12, 12).rotateX(-Math.PI / 2),
+      courber(new THREE.MeshBasicMaterial({
+        map: textureLueur(), color: '#4f8dff', transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -1,
+      })),
+    );
+    this.lueur.position.set(0, 0.06, 1);
+    scene.add(this.lueur);
+    this.reglerTurbo(false);
 
     this.temps = 0;
     this.virage = 0; // -1 (gauche) à 1 (droite)
@@ -63,7 +91,7 @@ export class Oiseau {
 
   /** Fusionne les morceaux de chaque groupe : l'oiseau entier tient en quelques appels de rendu. */
   figer() {
-    const matiere = materiauLisere({ vertexColors: true });
+    const matiere = this.matiere = materiauLisere({ vertexColors: true });
     for (const [parent, morceaux] of this.morceaux) parent.add(new THREE.Mesh(fusionner(morceaux), matiere));
     this.morceaux.clear();
   }
@@ -178,35 +206,15 @@ export class Oiseau {
     }
   }
 
-  /** Écharpe rouge : un tour de cou et deux pans souples déformés à chaque image. */
-  construireEcharpe() {
-    const ROUGE = '#e8402f';
-    this.ajouter(this.corps, new THREE.TorusGeometry(0.73, 0.085, 10, 40), ROUGE, [0, -0.2, 0.02], [1, 1, 1.35], [Math.PI / 2 - 0.22, 0, 0]);
-    this.ajouter(this.corps, sphere, '#cf3324', [0.42, -0.02, 0.66], [0.15, 0.13, 0.12]);
-    const matiere = materiauLisere({ color: ROUGE, side: THREE.DoubleSide });
-    this.pans = [{ long: 1.75, large: 0.3, dephasage: 0 }, { long: 1.35, large: 0.26, dephasage: 1.7 }].map((pan) => {
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 2, SEGMENTS_ECHARPE), matiere);
-      mesh.position.set(0.42, 0, 0.7);
-      this.corps.add(mesh);
-      return { ...pan, mesh };
-    });
-  }
-
-  /** Ondulation sinusoïdale qui s'amplifie vers la pointe ; les pans traînent dans les virages. */
-  animerEcharpe() {
-    for (const { mesh, long, large, dephasage } of this.pans) {
-      const p = mesh.geometry.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const s = Math.floor(i / 3) / SEGMENTS_ECHARPE, bord = (i % 3) - 1; // s : 0 au nœud, 1 à la pointe
-        const onde = this.temps * 13 - s * 6 + dephasage;
-        p.setXYZ(i,
-          bord * large * 0.5 * (0.7 + s * 0.5) + s * 0.55 + Math.sin(onde * 0.7) * 0.16 * s - this.virage * s * s * 0.7,
-          Math.sin(onde) * 0.2 * s + s * 0.22 + bord * Math.sin(onde + 1) * 0.07 * s - dephasage * 0.09 * s,
-          s * long);
-      }
-      p.needsUpdate = true;
-      mesh.geometry.computeVertexNormals();
-    }
+  /** Fusée du mode Turbo Rocket : flamme bleue, plus longue et plus dense. */
+  reglerTurbo(turbo) {
+    this.puissance = turbo ? 1.55 : 1;
+    this.lueur.visible = turbo;
+    // Éclairci la nuit pour rester bien visible malgré la lumière tamisée
+    if (turbo) this.matiere.color.setRGB(2, 1.75, 1.35); else this.matiere.color.set('#ffffff');
+    this.couleursFlamme = turbo ? ['#d9f6ff', '#2f7dff'] : ['#fff07a', '#ff6a1a'];
+    this.flammes[0].material.color.set(turbo ? '#3b8dff' : '#ff7a1a');
+    this.flammes[1].material.color.set(turbo ? '#e6fbff' : '#ffe36b');
   }
 
   get x() { return this.groupe.position.x; }
@@ -222,11 +230,12 @@ export class Oiseau {
 
   animer(dt, battement, poussee, vitesseMonde) {
     this.temps += dt;
+    poussee *= this.puissance;
     this.phase = (this.phase || 0) + dt * battement;
     for (const { pivot, cote } of this.ailes) pivot.rotation.z = cote * (0.15 + Math.sin(this.phase) * 0.6) + this.virage * 0.35;
-    this.animerEcharpe();
     this.flammes.forEach((f, i) => f.scale.set(1, 1, poussee * hasard(0.7, 1.15) * (i ? 0.9 : 1)));
-    this.ombre.position.x = this.x;
+    this.ombre.position.x = this.lueur.position.x = this.x;
+    this.lueur.material.opacity = Math.min(poussee, 1) * hasard(0.5, 0.62);
     const hauteur = this.groupe.position.y;
     this.ombre.scale.setScalar(borner(1.25 - hauteur * 0.15, 0.5, 1.2));
     if (poussee > 0) this.emettreTrainee(dt, poussee, vitesseMonde);
@@ -247,7 +256,7 @@ export class Oiseau {
       v.z += vitesseMonde * 0.12;
       this.particules.emettre(tuyere, v, fumee
         ? { de: '#fff1dc', vers: '#ffffff', taille: hasard(0.07, 0.11), duree: hasard(0.5, 0.85), croissance: 3, opacite: 0.75 }
-        : { de: '#fff07a', vers: '#ff6a1a', taille: hasard(0.06, 0.12), duree: hasard(0.15, 0.32) });
+        : { de: this.couleursFlamme[0], vers: this.couleursFlamme[1], taille: hasard(0.06, 0.12), duree: hasard(0.15, 0.32) });
     }
   }
 

@@ -1,6 +1,6 @@
 // Point d'entrée : assemble les modules et gère la boucle de jeu.
 import * as THREE from 'three';
-import { CARBURANT, MONDE, VOL } from './config.js';
+import { CARBURANT, CONFIG, MONDE } from './config.js';
 import { Controles } from './controles.js';
 import { Interface } from './interface.js';
 import { Monde } from './monde.js';
@@ -8,6 +8,8 @@ import { Oiseau } from './oiseau.js';
 import { amortir } from './outils.js';
 import { Parcours } from './parcours.js';
 import { Particules } from './particules.js';
+import { Pluie } from './pluie.js';
+import { ajouterAuTop, enregistrerMode, enregistrerSensibilite, lireMode, lireSensibilite } from './scores.js';
 
 const FOV_MAX = 58;      // champ de vision vertical, en degrés
 const DISTANCE_CAMERA = 8.3; // entre la caméra et l'oiseau en vol
@@ -30,6 +32,8 @@ class Jeu {
     this.particules = new Particules(this.scene);
     this.oiseau = new Oiseau(this.scene, this.particules);
     this.parcours = new Parcours(this.scene);
+    this.pluie = new Pluie(this.scene);
+    this.vitesse = 0;
 
     // Même condition que l'écran « tournez votre téléphone » dans style.css
     this.portraitMobile = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
@@ -40,6 +44,18 @@ class Jeu {
     window.addEventListener('resize', () => this.redimensionner());
     this.interface.boutonJouer.addEventListener('click', () => this.lancer());
     this.interface.boutonRejouer.addEventListener('click', () => this.lancer());
+    this.interface.boutonMenu.addEventListener('click', () => this.revenirAuMenu());
+
+    this.controles.sensibilite = lireSensibilite();
+    this.interface.surSensibilite(this.controles.sensibilite, (s) => {
+      this.controles.sensibilite = s;
+      enregistrerSensibilite(s);
+    });
+    this.choisirMode(lireMode());
+    this.interface.surMode(this.idMode, (id) => {
+      this.choisirMode(id);
+      enregistrerMode(id);
+    });
 
     this.horloge = new THREE.Clock();
     this.rendu.setAnimationLoop(() => this.boucle());
@@ -69,6 +85,25 @@ class Jeu {
 
   // ---------- Déroulement d'une partie ----------
 
+  /** L'ambiance change dès la sélection : l'accueil sert d'aperçu. */
+  choisirMode(id) {
+    this.idMode = id;
+    this.mode = CONFIG[id];
+    const nuit = Boolean(this.mode.nuit);
+    this.monde.changerAmbiance(nuit ? 'nuit' : 'jour');
+    this.pluie.active = nuit;
+    this.oiseau.reglerTurbo(nuit);
+    this.interface.afficherRecord(id);
+  }
+
+  revenirAuMenu() {
+    this.parcours.vider();
+    this.oiseau.reinitialiser();
+    this.vitesse = 0;
+    this.changerEtat('accueil');
+    this.interface.boutonJouer.focus({ preventScroll: true });
+  }
+
   /** Gestionnaire de clic de « Jouer » et « Rejouer ». */
   async lancer() {
     if (this.lancement) return; // évite un double départ pendant la demande d'autorisation
@@ -91,13 +126,12 @@ class Jeu {
   }
 
   demarrer() {
-    this.temps = 0;
     this.distance = 0;
     this.carburant = CARBURANT.max;
-    this.vitesse = VOL.vitesseDepart;
+    this.vitesse = this.mode.baseSpeed;
     this.oiseau.reinitialiser();
     this.controles.reinitialiser();
-    this.parcours.reinitialiser();
+    this.parcours.reinitialiser(this.mode);
     this.changerEtat('jeu');
     document.activeElement?.blur(); // Espace ne doit pas réactiver un bouton masqué
     this.annoncerControles();
@@ -136,6 +170,7 @@ class Jeu {
     else this.actualiserChute(dt);
 
     this.particules.actualiser(dt);
+    this.pluie.actualiser(dt, this.vitesse, this.camera.position.x);
     this.cadrer(dt);
     this.monde.ciel.position.copy(this.camera.position);
     this.rendu.render(this.scene, this.camera);
@@ -154,10 +189,10 @@ class Jeu {
   }
 
   actualiserJeu(dt) {
-    this.temps += dt;
-    // Accélération progressive qui tend vers la vitesse maximale
-    const difficulte = 1 - Math.exp(-this.temps / VOL.tempsAcceleration);
-    this.vitesse = THREE.MathUtils.lerp(VOL.vitesseDepart, VOL.vitesseMax, difficulte);
+    // Accélération continue avec la distance, plafonnée à maxSpeed
+    const { baseSpeed, maxSpeed, accelerationRate, fuelDrainRate, starFuelGain } = this.mode;
+    this.vitesse = Math.min(baseSpeed + accelerationRate * (this.distance / 100), maxSpeed);
+    const difficulte = (this.vitesse - baseSpeed) / (maxSpeed - baseSpeed); // de 0 à 1
     const d = this.vitesse * dt;
     this.distance += d;
 
@@ -166,9 +201,9 @@ class Jeu {
     this.monde.avancer(d);
     const { etoiles, choc } = this.parcours.avancer(d, dt, this.oiseau.x, this.vitesse, difficulte);
 
-    this.carburant -= THREE.MathUtils.lerp(CARBURANT.consoDepart, CARBURANT.consoMax, difficulte) * dt;
+    this.carburant -= fuelDrainRate * THREE.MathUtils.lerp(1, CARBURANT.facteurVitesseMax, difficulte) * dt;
     for (const position of etoiles) {
-      this.carburant += CARBURANT.parEtoile;
+      this.carburant += starFuelGain;
       this.particules.eclater(position, 9, ['#ffe36b', '#ffc91f', '#ffffff']);
     }
     this.carburant = THREE.MathUtils.clamp(this.carburant, 0, CARBURANT.max);
@@ -183,10 +218,12 @@ class Jeu {
     // Après un choc le monde s'arrête net ; en panne sèche il ralentit
     this.vitesse = this.choc ? 0 : amortir(this.vitesse, 0, 3, dt);
     this.monde.avancer(this.vitesse * dt);
-    this.parcours.avancer(this.vitesse * dt, dt, Infinity, VOL.vitesseDepart, 0);
+    this.parcours.avancer(this.vitesse * dt, dt, Infinity, this.mode.baseSpeed, 0);
     this.tempsChute += dt;
     if (this.etat === 'chute' && this.tempsChute > DUREE_CHUTE) {
-      this.interface.afficherFin({ choc: this.choc, distance: Math.floor(this.distance) });
+      const distance = Math.floor(this.distance);
+      const rang = ajouterAuTop(this.idMode, distance);
+      this.interface.afficherFin({ choc: this.choc, distance, rang, mode: this.idMode });
       this.etat = 'fin';
     }
   }
@@ -195,8 +232,11 @@ class Jeu {
   cadrer(dt, immediat = false) {
     const x = this.oiseau.x;
     const menu = this.etat === 'accueil' || this.etat === 'fin';
-    const position = menu ? [x - 0.6, 2.7, 5.6] : [x * this.suiviCamera, 4.5, 8];
-    const visee = menu ? [x - 1.7, 1.75, 0] : [x * this.suiviCamera, 1.9, -8];
+    // Derrière un menu, l'oiseau est cadré dans la partie droite restée libre
+    const demiVue = 5.6 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
+    const decalage = demiVue * (this.etat === 'fin' ? 0.77 : 0.6);
+    const position = menu ? [x - decalage * 0.8, 2.7, 5.6] : [x * this.suiviCamera, 4.5, 8];
+    const visee = menu ? [x - decalage, 1.75, 0] : [x * this.suiviCamera, 1.9, -8];
     ['x', 'y', 'z'].forEach((axe, i) => {
       const p = this.camera.position, v = this.viseeCamera;
       p[axe] = immediat ? position[i] : amortir(p[axe], position[i], menu ? 3 : 7, dt);

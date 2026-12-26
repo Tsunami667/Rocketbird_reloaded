@@ -27,7 +27,7 @@ function tirerType() {
 export class Parcours {
   constructor(scene) {
     this.scene = scene;
-    this.matiereEtoile = materiauToon({ color: '#ffc91f', emissive: '#c97f00', emissiveIntensity: 0.55 });
+    this.matiereEtoile = materiauToon({ color: '#ffc91f', emissive: '#d98a00', emissiveIntensity: 0.6 });
     this.reserve = {}; // objets inactifs, classés par type
     this.actifs = [];
     this.temps = 0;
@@ -38,7 +38,10 @@ export class Parcours {
     this.actifs = [];
   }
 
-  reinitialiser() {
+  /** @param mode entrée de CONFIG */
+  reinitialiser(mode) {
+    this.mode = mode;
+    this.matiereEtoile.emissiveIntensity = mode.nuit ? 1.1 : 0.6;
     this.vider();
     this.zDerniere = PARCOURS.premiereRangee;
     this.couloir = 0;
@@ -81,14 +84,15 @@ export class Parcours {
   /** @param difficulte de 0 (départ) à 1 (vitesse maximale) */
   genererRangee(vitesse, difficulte) {
     const duree = THREE.MathUtils.lerp(PARCOURS.intervalleDepart, PARCOURS.intervalleMin, difficulte);
-    const ecart = vitesse * duree * hasard(0.9, 1.15);
+    const { obstacleDensity: densite, corridorShift } = this.mode;
+    const ecart = vitesse * (duree / Math.sqrt(densite)) * hasard(0.9, 1.15);
     const z = this.zDerniere - ecart;
 
     const ancien = this.couloir;
-    const decalageMax = VOL.vitesseLaterale * (ecart / vitesse) * 0.55;
+    const decalageMax = VOL.vitesseLaterale * (ecart / vitesse) * corridorShift;
     const nouveau = borner(ancien + hasard(-1, 1) * decalageMax, -MONDE.demiLargeur + 1, MONDE.demiLargeur - 1);
 
-    const obstacles = this.poserObstacles(z, ancien, nouveau, 2 + Math.round(difficulte * 1.5 + Math.random()));
+    const obstacles = this.poserObstacles(z, ancien, nouveau, Math.max(1, Math.round((2 + difficulte * 1.5 + Math.random()) * densite)));
     this.poserEtoiles(z, ecart, ancien, nouveau, obstacles);
 
     this.zDerniere = z;
@@ -97,7 +101,7 @@ export class Parcours {
 
   poserObstacles(z, ancien, nouveau, nombre) {
     const poses = [];
-    const libre = VOL.rayon + PARCOURS.margeCouloir;
+    const libre = VOL.rayon + this.mode.corridorMargin;
     for (let essai = 0; essai < 14 && poses.length < nombre; essai++) {
       const type = tirerType(), { dx } = TYPES[type];
       // Les premiers essais visent l'ancien couloir, pour obliger le joueur à bouger
@@ -116,15 +120,14 @@ export class Parcours {
    */
   poserEtoiles(z, ecart, ancien, nouveau, obstacles) {
     // Jamais plus d'un intervalle vide de suite : une panne sèche ne doit pas venir du hasard
-    if (this.sansEtoile < 1 && Math.random() > PARCOURS.chanceEtoile) {
-      this.sansEtoile++;
-      return;
-    }
+    const chance = this.mode.starSpawnRate / 2; // deux tirages indépendants
+    let nombre = (Math.random() < chance) + (Math.random() < chance);
+    if (!nombre && this.sansEtoile++ < 1) return;
     this.sansEtoile = 0;
-    const nombre = Math.random() < PARCOURS.chanceDouble ? 2 : 1;
+    nombre = Math.max(nombre, 1);
     let cote = Math.random() < 0.5 ? -1 : 1;
     for (let i = 0; i < nombre; i++) {
-      const risque = i === 0 && Math.random() < PARCOURS.chanceRisque && this.placeRisquee(nouveau, obstacles);
+      const risque = i === 0 && Math.random() < this.mode.riskyStars && this.placeRisquee(nouveau, obstacles);
       if (risque) {
         this.sortir('etoile', risque.x, z);
         continue;
