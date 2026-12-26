@@ -76,6 +76,7 @@ export const STOCKAGE = {
   meilleure: 'rocketbird.meilleure',  // meilleure distance, tous modes confondus
   skin: 'rocketbird.skin',            // cosmétiques équipés
   debloques: 'rocketbird.debloques',  // cosmétiques acquis
+  nouveautes: 'rocketbird.nouveautes', // 'oui' : pastille sur le bouton Hangar
   ancienRecord: 'rocketbird.distance', // record unique des versions précédentes
 };
 

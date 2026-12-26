@@ -321,11 +321,26 @@ kbd {
 .choix-skin b { grid-row: 1 / span 2; font-size: 14px; font-weight: 600; }
 .choix-skin small { white-space: nowrap; font-size: 12.5px; font-weight: 600; color: #7d6248; }
 .choix-skin small, .choix-skin b:has(+ small) { grid-row: auto; grid-column: 2; }
-.choix-skin input:checked + span { border-color: var(--encre); background: var(--jaune); }
+.choix-skin.equipe span { border-color: var(--encre); background: var(--jaune); }
 .choix-skin input:focus-visible + span { outline: 3px solid var(--encre); outline-offset: 2px; }
-.choix-skin input:disabled + span { background: #f1e8cf; border-style: dashed; }
-.choix-skin input:disabled + span i { opacity: .45; }
-.choix-skin:has(input:disabled) { cursor: not-allowed; }
+.choix-skin.verrouille span { background: #f1e8cf; border-style: dashed; }
+.choix-skin.verrouille i { opacity: .45; }
+/* Verrouillé mais montré sur l'oiseau */
+.choix-skin.verrouille input:checked + span { background: #fff; border-color: var(--encre); }
+.choix-skin.verrouille input:checked + span i { opacity: 1; }
+/* Pastille : de nouveaux éléments attendent au Hangar */
+#btn-hangar { position: relative; }
+#btn-hangar.nouveautes::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: 5px;
+  width: 15px;
+  height: 15px;
+  border: 2.5px solid var(--encre);
+  border-radius: 50%;
+  background: var(--jaune);
+}
 .aide.deblocage { padding: 3px 10px; border-radius: 9px; background: #dff3cf; color: #2c6b22; font-weight: 600; }
 
 /* Petits téléphones : panneau plus large, cartes plus compactes */

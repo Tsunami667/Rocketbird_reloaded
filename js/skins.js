@@ -14,12 +14,12 @@ export const CATALOGUE = {
     titre: 'Oiseau',
     options: {
       jaune: { nom: 'Jaune', pastille: '#ffd02e', corps: '#ffd02e', ventre: '#fff0b0', plumes: '#f6b61c', bec: BEC },
-      bleu: { nom: 'Bleu', etoiles: 10, pastille: '#4aa8f0', corps: '#4aa8f0', ventre: '#e2f4ff', plumes: '#2f86d4', bec: BEC },
-      vert: { nom: 'Vert', distance: 300, pastille: '#1fb583', corps: '#1fb583', ventre: '#dcfbe9', plumes: '#138a68', bec: BEC },
-      rose: { nom: 'Rose', etoiles: 30, pastille: '#ff8cc0', corps: '#ff8cc0', ventre: '#ffe8f2', plumes: '#ea62a2', bec: BEC },
-      rouge: { nom: 'Rouge', etoiles: 60, pastille: '#e2445a', corps: '#e2445a', ventre: '#ffe0d2', plumes: '#bd2c48', bec: BEC },
-      blanc: { nom: 'Blanc', distance: 1000, pastille: 'linear-gradient(135deg, #ffffff 55%, #9fb0c6 55%)', corps: '#f6f8fc', ventre: '#ffffff', plumes: '#93a5bd', bec: ['#ffb52b', '#ee8a1c'] },
-      noir: { nom: 'Noir', etoiles: 120, pastille: '#35334a', corps: '#3b394f', ventre: '#5c5a78', plumes: '#26243a', bec: ['#8d8a9c', '#6b687c'] },
+      bleu: { nom: 'Bleu', etoiles: 30, pastille: '#4aa8f0', corps: '#4aa8f0', ventre: '#e2f4ff', plumes: '#2f86d4', bec: BEC },
+      vert: { nom: 'Vert', distance: 750, pastille: '#1fb583', corps: '#1fb583', ventre: '#dcfbe9', plumes: '#138a68', bec: BEC },
+      rose: { nom: 'Rose', etoiles: 70, pastille: '#ff8cc0', corps: '#ff8cc0', ventre: '#ffe8f2', plumes: '#ea62a2', bec: BEC },
+      rouge: { nom: 'Rouge', etoiles: 150, pastille: '#e2445a', corps: '#e2445a', ventre: '#ffe0d2', plumes: '#bd2c48', bec: BEC },
+      blanc: { nom: 'Blanc', distance: 1500, pastille: 'linear-gradient(135deg, #ffffff 55%, #9fb0c6 55%)', corps: '#f6f8fc', ventre: '#ffffff', plumes: '#93a5bd', bec: ['#ffb52b', '#ee8a1c'] },
+      noir: { nom: 'Noir', etoiles: 250, pastille: '#35334a', corps: '#3b394f', ventre: '#5c5a78', plumes: '#26243a', bec: ['#8d8a9c', '#6b687c'] },
       dore: { nom: 'Doré', distance: 3000, pastille: 'linear-gradient(135deg, #fff2a8, #e79a00 60%, #ffd75a)', corps: '#f5a800', ventre: '#fff1a6', plumes: '#d98600', bec: BEC, paillettes: true },
     },
   },
@@ -27,9 +27,9 @@ export const CATALOGUE = {
     titre: 'Fusée',
     options: {
       classique: { nom: 'Classique', pastille: 'linear-gradient(#ffffff 35%, #ea3f33 35%)', corps: '#ea3f33', nez: '#ffffff', ailerons: '#ffc531', tuyere: '#6b7280' },
-      retro: { nom: 'Rétro', etoiles: 20, pastille: 'repeating-linear-gradient(#2f6fd6 0 5px, #ffffff 5px 10px)', corps: '#ffffff', nez: '#2f6fd6', ailerons: '#2f6fd6', tuyere: '#8a93a3' },
-      requin: { nom: 'Requin', distance: 600, pastille: 'linear-gradient(#e23b34 38%, #ffffff 38% 52%, #8496a8 52%)', corps: '#8496a8', nez: '#e23b34', ailerons: '#66788b', tuyere: '#4a5360' },
-      chrome: { nom: 'Chromée', etoiles: 100, pastille: 'linear-gradient(135deg, #8f9dad, #ffffff 45%, #7f8d9e 60%, #dfe7ef)', corps: '#b9c6d4', nez: '#e9f0f7', ailerons: '#93a3b5', tuyere: '#4d5866' },
+      retro: { nom: 'Rétro', etoiles: 50, pastille: 'repeating-linear-gradient(#2f6fd6 0 5px, #ffffff 5px 10px)', corps: '#ffffff', nez: '#2f6fd6', ailerons: '#2f6fd6', tuyere: '#8a93a3' },
+      requin: { nom: 'Requin', distance: 1000, pastille: 'linear-gradient(#e23b34 38%, #ffffff 38% 52%, #8496a8 52%)', corps: '#8496a8', nez: '#e23b34', ailerons: '#66788b', tuyere: '#4a5360' },
+      chrome: { nom: 'Chromée', etoiles: 200, pastille: 'linear-gradient(135deg, #8f9dad, #ffffff 45%, #7f8d9e 60%, #dfe7ef)', corps: '#b9c6d4', nez: '#e9f0f7', ailerons: '#93a3b5', tuyere: '#4d5866' },
       or: { nom: 'Noire et or', distance: 2500, pastille: 'linear-gradient(#f0b62c 38%, #25232e 38%)', corps: '#2b2936', nez: '#f0b62c', ailerons: '#f0b62c', tuyere: '#a8761a' },
     },
   },
@@ -37,23 +37,23 @@ export const CATALOGUE = {
     titre: 'Traînée',
     options: {
       classique: { nom: 'Classique', pastille: 'linear-gradient(#ffe36b, #ff6a1a)' },
-      bleue: { nom: 'Bleue', etoiles: 25, pastille: 'linear-gradient(#d9f6ff, #2f7dff)' },
-      rose: { nom: 'Fumée rose', distance: 450, pastille: 'radial-gradient(#ffd9ec, #ff6fb5)' },
-      flocons: { nom: 'Flocons', etoiles: 80, pastille: 'radial-gradient(#ffffff 25%, #8ccbff)' },
-      arcenciel: { nom: 'Arc-en-ciel', etoiles: 150, pastille: 'conic-gradient(#ff5a5a, #ffd23f, #5fd35f, #3fb8ff, #a26bff, #ff5a5a)' },
-      etincelles: { nom: 'Étincelles', distance: 2000, pastille: 'radial-gradient(#fffbe0 20%, #ffb81f 60%, #c97800)' },
+      bleue: { nom: 'Bleue', etoiles: 60, pastille: 'linear-gradient(#d9f6ff, #2f7dff)' },
+      rose: { nom: 'Fumée rose', distance: 800, pastille: 'radial-gradient(#ffd9ec, #ff6fb5)' },
+      flocons: { nom: 'Flocons', etoiles: 180, pastille: 'radial-gradient(#ffffff 25%, #8ccbff)' },
+      arcenciel: { nom: 'Arc-en-ciel', etoiles: 320, pastille: 'conic-gradient(#ff5a5a, #ffd23f, #5fd35f, #3fb8ff, #a26bff, #ff5a5a)' },
+      etincelles: { nom: 'Étincelles', distance: 2200, pastille: 'radial-gradient(#fffbe0 20%, #ffb81f 60%, #c97800)' },
     },
   },
   casque: {
     titre: 'Casque',
     options: {
       aviateur: { nom: 'Aviateur', pastille: '#7a4526' },
-      bandana: { nom: 'Bandana', etoiles: 15, pastille: 'radial-gradient(#ffffff 22%, #dc3636 26%)' },
-      soleil: { nom: 'Lunettes noires', distance: 350, pastille: '#25232e' },
-      bonnet: { nom: 'Bonnet', etoiles: 45, pastille: 'linear-gradient(#ffffff 25%, #d8433f 25% 72%, #ffffff 72%)' },
-      chantier: { nom: 'Chantier', distance: 900, pastille: 'linear-gradient(#ffbf1f 68%, #d98f00 68%)' },
-      spatial: { nom: 'Spatial', distance: 1800, pastille: 'linear-gradient(135deg, #ffffff 45%, #7fd0ff 45%)' },
-      couronne: { nom: 'Couronne', etoiles: 250, pastille: 'radial-gradient(#e2445a 24%, #f5b81c 28%)' },
+      bandana: { nom: 'Bandana', etoiles: 40, pastille: 'radial-gradient(#ffffff 22%, #dc3636 26%)' },
+      soleil: { nom: 'Lunettes noires', distance: 650, pastille: '#25232e' },
+      bonnet: { nom: 'Bonnet', etoiles: 100, pastille: 'linear-gradient(#ffffff 25%, #d8433f 25% 72%, #ffffff 72%)' },
+      chantier: { nom: 'Chantier', distance: 1400, pastille: 'linear-gradient(#ffbf1f 68%, #d98f00 68%)' },
+      spatial: { nom: 'Spatial', distance: 2000, pastille: 'linear-gradient(135deg, #ffffff 45%, #7fd0ff 45%)' },
+      couronne: { nom: 'Couronne', etoiles: 400, pastille: 'radial-gradient(#e2445a 24%, #f5b81c 28%)' },
     },
   },
 };
@@ -94,11 +94,17 @@ export function cumuler(etoiles, distance) {
   const avant = lireDebloques(), stats = lireStats();
   ecrire(STOCKAGE.etoiles, stats.etoiles + etoiles);
   ecrire(STOCKAGE.meilleure, Math.max(stats.distance, distance));
-  return [...lireDebloques()].filter((cle) => !avant.has(cle)).map((cle) => {
+  const nouveaux = [...lireDebloques()].filter((cle) => !avant.has(cle));
+  if (nouveaux.length) ecrire(STOCKAGE.nouveautes, 'oui');
+  return nouveaux.map((cle) => {
     const [type, id] = cle.split('/');
     return `${CATALOGUE[type].options[id].nom} (${CATALOGUE[type].titre.toLowerCase()})`;
   });
 }
+
+/** Des éléments ont-ils été gagnés depuis la dernière visite du Hangar ? */
+export const aDesNouveautes = () => lire(STOCKAGE.nouveautes) === 'oui';
+export const oublierNouveautes = () => ecrire(STOCKAGE.nouveautes, 'non');
 
 /** Sélection enregistrée ; tout choix inconnu ou verrouillé revient au premier de sa liste. */
 export function lireSkin() {

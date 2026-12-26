@@ -1,7 +1,7 @@
 // Tout ce qui touche au DOM : écrans, compteurs, jauge, messages, classements.
 import { CARBURANT, CONFIG } from './config.js';
 import { lireTop } from './scores.js';
-import { CATALOGUE, lireDebloques, lireSkin, lireStats } from './skins.js';
+import { aDesNouveautes, CATALOGUE, lireDebloques, lireSkin, lireStats, oublierNouveautes } from './skins.js';
 
 const $ = (id) => document.getElementById(id);
 const metres = (n) => `${Math.floor(n).toLocaleString('fr-FR')} m`;
@@ -67,6 +67,7 @@ export class Interface {
     $('btn-hangar').addEventListener('click', () => this.ouvrirHangar());
     $('btn-hangar-retour').addEventListener('click', () => {
       this.presenterRayon(null);
+      this.essayerSkin(this.skin); // un simple aperçu ne quitte pas le Hangar
       this.changerEtat('accueil');
       $('btn-hangar').focus({ preventScroll: true });
     });
@@ -135,12 +136,16 @@ export class Interface {
 
   // ---------- Hangar ----------
 
-  surSkin(surChoix) { this.choisirSkin = surChoix; }
+  /** `essayer` habille l'oiseau ; `choisir` l'habille et enregistre la tenue. */
+  surSkin({ essayer, choisir }) {
+    this.essayerSkin = essayer;
+    this.choisirSkin = choisir;
+  }
   surRayon(surChoix) { this.presenterRayon = surChoix; }
 
   ouvrirHangar() {
-    const stats = lireStats();
-    ecrire($('hangar-stats'), `${pluriel(stats.etoiles, 'étoile')}, record ${metres(stats.distance)}`);
+    oublierNouveautes();
+    this.stats = lireStats();
     this.skin = lireSkin();
     this.debloques = lireDebloques();
     $('hangar-onglets').replaceChildren(...Object.entries(CATALOGUE).map(([type, { titre, options }]) => {
@@ -167,18 +172,35 @@ export class Interface {
     grille.setAttribute('aria-label', titre);
     grille.replaceChildren(...Object.entries(options).map(([id, option]) => this.creerCarte(type, id, option)));
     grille.scrollTop = 0;
+    this.afficherStats();
+    this.essayerSkin(this.skin); // efface l'aperçu éventuel du rayon précédent
     this.presenterRayon(type);
   }
 
+  afficherStats() {
+    ecrire($('hangar-stats'), `${pluriel(this.stats.etoiles, 'étoile')}, record ${metres(this.stats.distance)}`);
+  }
+
+  /** Une carte libre équipe l'élément ; une carte verrouillée le montre seulement sur l'oiseau. */
   creerCarte(type, id, option) {
     const libre = this.debloques.has(`${type}/${id}`);
     const etiquette = document.createElement('label');
     etiquette.className = 'choix-skin';
+    etiquette.classList.toggle('verrouille', !libre);
+    etiquette.classList.toggle('equipe', this.skin[type] === id);
     const radio = document.createElement('input');
-    Object.assign(radio, { type: 'radio', name: `skin-${type}`, value: id, checked: this.skin[type] === id, disabled: !libre });
+    Object.assign(radio, { type: 'radio', name: `skin-${type}`, value: id, checked: this.skin[type] === id });
     radio.addEventListener('change', () => {
+      if (!libre) {
+        this.essayerSkin({ ...this.skin, [type]: id });
+        const reste = option.etoiles - this.stats.etoiles;
+        ecrire($('hangar-stats'), `${option.nom} : ${option.etoiles ? `encore ${pluriel(reste, 'étoile')}` : `${metres(option.distance)} en une partie`}`);
+        return;
+      }
       this.skin[type] = id;
       this.choisirSkin({ ...this.skin });
+      this.afficherStats();
+      for (const c of $('hangar-grille').children) c.classList.toggle('equipe', c === etiquette);
     });
     const carte = document.createElement('span');
     const pastille = document.createElement('i');
@@ -211,7 +233,12 @@ export class Interface {
   }
 
   /** Les écrans visibles dépendent uniquement de cet attribut (voir style.css). */
-  changerEtat(etat) { document.body.dataset.etat = etat; }
+  changerEtat(etat) {
+    document.body.dataset.etat = etat;
+    const nouveautes = aDesNouveautes(), bouton = $('btn-hangar');
+    bouton.classList.toggle('nouveautes', nouveautes);
+    if (nouveautes) bouton.setAttribute('aria-label', 'Hangar, nouveautés à découvrir'); else bouton.removeAttribute('aria-label');
+  }
 
   // ---------- En jeu ----------
 

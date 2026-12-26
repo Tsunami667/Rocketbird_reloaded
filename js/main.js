@@ -78,9 +78,12 @@ class Jeu {
     this.oiseau.surToux = () => this.sons.toux();
     this.oiseau.habiller(lireSkin());
     // L'oiseau de l'accueil sert d'aperçu : il change dès le choix
-    this.interface.surSkin((skin) => {
-      this.oiseau.habiller(skin);
-      enregistrerSkin(skin);
+    this.interface.surSkin({
+      essayer: (skin) => this.oiseau.habiller(skin),
+      choisir: (skin) => {
+        this.oiseau.habiller(skin);
+        enregistrerSkin(skin);
+      },
     });
     this.interface.surRayon((type) => this.oiseau.presenter(type));
     this.controles.sensibilite = lireSensibilite();
