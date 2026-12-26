@@ -1,33 +1,34 @@
 // Modèles low-poly du décor. L'origine de chacun est au sol, au centre.
 import * as THREE from 'three';
-import { fusionner, ombre, piece } from './outils.js';
+import { fusionner, piece } from './outils.js';
 
 const boite = (l, h, p) => new THREE.BoxGeometry(l, h, p);
 const cyl = (haut, bas, h, cotes = 7) => new THREE.CylinderGeometry(haut, bas, h, cotes);
-const boule = (r, detail = 1) => new THREE.IcosahedronGeometry(r, detail);
+const boule = (r, detail = 2) => new THREE.IcosahedronGeometry(r, detail);
+
+/** Volume arrondi : feuillages, nuages, collines. */
+const rond = (r, couleur, options = {}, detail) => piece(boule(r, detail), couleur, { ...options, lisse: true });
 
 const BOIS = '#9a6238', CREME = '#fff3d6', ROUGE = '#e2513f', NOIR = '#4a3a3a';
 
 const arbreRond = () => fusionner(
-  ombre(1.8),
   piece(cyl(0.28, 0.42, 2), BOIS, { pos: [0, 1, 0] }),
-  piece(boule(1.5), '#43b04a', { pos: [0, 2.7, 0] }),
-  piece(boule(1), '#5cc653', { pos: [0.5, 3.8, 0.1] }),
-  piece(boule(0.22), ROUGE, { pos: [-0.8, 2.7, 1.2] }),
-  piece(boule(0.22), ROUGE, { pos: [0.7, 2.3, 1.25] }),
-  piece(boule(0.22), ROUGE, { pos: [0.3, 3.5, 1.05] }),
+  rond(1.5, '#4fa546', { pos: [0, 2.7, 0] }),
+  rond(1, '#7cbc4c', { pos: [0.5, 3.8, 0.1] }),
+  rond(0.22, ROUGE, { pos: [-0.8, 2.7, 1.2] }),
+  rond(0.22, ROUGE, { pos: [0.7, 2.3, 1.25] }),
+  rond(0.22, ROUGE, { pos: [0.3, 3.5, 1.05] }),
 );
 
 const sapin = () => fusionner(
-  ombre(1.6),
   piece(cyl(0.25, 0.35, 1), BOIS, { pos: [0, 0.5, 0] }),
-  piece(new THREE.ConeGeometry(1.6, 2, 8), '#2f9355', { pos: [0, 1.8, 0] }),
-  piece(new THREE.ConeGeometry(1.25, 1.8, 8), '#38a45c', { pos: [0, 3, 0] }),
-  piece(new THREE.ConeGeometry(0.85, 1.6, 8), '#49b765', { pos: [0, 4.1, 0] }),
+  piece(new THREE.ConeGeometry(1.6, 2, 8), '#3b8a52', { pos: [0, 1.8, 0] }),
+  piece(new THREE.ConeGeometry(1.25, 1.8, 8), '#4b9c56', { pos: [0, 3, 0] }),
+  piece(new THREE.ConeGeometry(0.85, 1.6, 8), '#67ae58', { pos: [0, 4.1, 0] }),
 );
 
 function cloture() {
-  const morceaux = [ombre(2.9, 0.5, 0.2, -0.2)];
+  const morceaux = [];
   for (const y of [0.8, 1.6]) morceaux.push(piece(boite(5.4, 0.26, 0.14), CREME, { pos: [0, y, 0] }));
   for (let i = -2; i <= 2; i++) {
     morceaux.push(piece(boite(0.4, 2.1, 0.24), '#ffffff', { pos: [i * 1.25, 1.05, 0.05] }));
@@ -37,7 +38,6 @@ function cloture() {
 }
 
 const moulin = () => fusionner(
-  ombre(2.2),
   piece(cyl(1.05, 1.6, 6, 8), CREME, { pos: [0, 3, 0] }),
   piece(cyl(1.5, 1.68, 0.8, 8), '#b9a58c', { pos: [0, 0.4, 0] }),
   piece(new THREE.ConeGeometry(1.5, 1.6, 8), ROUGE, { pos: [0, 6.8, 0] }),
@@ -62,7 +62,6 @@ function ferme() {
   const comble = new THREE.ExtrudeGeometry(profil, { depth: 3.6, bevelEnabled: false });
   const pente = Math.atan2(1.7, 2.3);
   return fusionner(
-    ombre(3.4, 2.5, 0.7, -0.5),
     piece(boite(4.6, 2.6, 3.6), ROUGE, { pos: [0, 1.3, 0] }),
     piece(comble, ROUGE, { pos: [0, 2.6, -1.8] }),
     piece(boite(3.2, 0.24, 4.2), '#7b5a4a', { pos: [-1.3, 3.55, 0], rot: [0, 0, pente] }),
@@ -80,7 +79,7 @@ function vache() {
   const pattes = [[-0.85, 0.35], [-0.85, -0.35], [0.75, 0.35], [0.75, -0.35]]
     .map(([x, z]) => piece(boite(0.28, 0.9, 0.28), '#ffffff', { pos: [x, 0.45, z] }));
   return fusionner(
-    ombre(1.7, 0.9, 0.2, -0.2), pattes,
+    pattes,
     piece(boite(2.3, 1.25, 1.15), '#ffffff', { pos: [0, 1.4, 0] }),
     piece(boite(0.75, 0.7, 0.08), NOIR, { pos: [-0.4, 1.6, 0.57] }),
     piece(boite(0.5, 0.5, 0.08), NOIR, { pos: [0.6, 1.25, 0.57] }),
@@ -108,22 +107,25 @@ export const MODELES = {
   vache: vache(),
 
   // Éléments purement décoratifs
-  colline: fusionner(piece(boule(1, 2), '#6cc84c')),
+  colline: fusionner(rond(1, '#8cc45a', {}, 2)),
   buisson: fusionner(
-    ombre(1.1),
-    piece(boule(0.8), '#48b04b', { pos: [0, 0.5, 0] }),
-    piece(boule(0.55), '#5fc556', { pos: [0.7, 0.35, 0.1] }),
+    rond(0.8, '#57a347', { pos: [0, 0.5, 0] }),
+    rond(0.55, '#7fb950', { pos: [0.7, 0.35, 0.1] }),
   ),
+  touffe: fusionner([-0.5, 0, 0.45].map((a, i) => piece(
+    new THREE.ConeGeometry(0.07, 0.5 + (i % 2) * 0.2, 3), ['#6fae46', '#8cc455', '#7ab84c'][i],
+    { pos: [a * 0.28, 0.25, 0], rot: [0, 0, -a] },
+  ))),
   fleur: fusionner(
     piece(boite(0.05, 0.4, 0.05), '#3b9a3b', { pos: [0, 0.2, 0] }),
     piece(cyl(0.2, 0.1, 0.12, 6), '#ffffff', { pos: [0, 0.44, 0] }),
-    piece(boule(0.09, 0), '#ffc93c', { pos: [0, 0.53, 0] }),
+    rond(0.09, '#ffc93c', { pos: [0, 0.53, 0] }, 0),
   ),
   nuage: fusionner(
-    piece(boule(2), '#ffffff'),
-    piece(boule(1.5), '#ffffff', { pos: [2.1, -0.3, 0.2] }),
-    piece(boule(1.35), '#ffffff', { pos: [-2.1, -0.4, 0] }),
-    piece(boule(0.9), '#ffffff', { pos: [3.6, -0.7, 0] }),
+    rond(2, '#ffffff'),
+    rond(1.5, '#ffffff', { pos: [2.1, -0.3, 0.2] }),
+    rond(1.35, '#ffffff', { pos: [-2.1, -0.4, 0] }),
+    rond(0.9, '#ffffff', { pos: [3.6, -0.7, 0] }),
   ),
 };
 

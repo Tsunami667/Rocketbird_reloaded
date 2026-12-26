@@ -18,6 +18,8 @@ class Jeu {
   constructor(toile) {
     this.rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, powerPreference: 'high-performance' });
     this.rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.rendu.shadowMap.enabled = true;
+    this.rendu.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(FOV_MAX, 1, 0.3, 400);
     this.viseeCamera = new THREE.Vector3();
@@ -125,7 +127,8 @@ class Jeu {
 
   boucle() {
     // dt plafonné : pas de bond en avant au retour d'un onglet en arrière-plan
-    const dt = Math.min(this.horloge.getDelta(), 0.05);
+    const ecoule = this.horloge.getDelta();
+    const dt = Math.min(ecoule, 0.05);
     if (this.portraitMobile.matches) return; // en pause tant que l'écran est vertical
 
     if (this.etat === 'jeu') this.actualiserJeu(dt);
@@ -136,6 +139,18 @@ class Jeu {
     this.cadrer(dt);
     this.monde.ciel.position.copy(this.camera.position);
     this.rendu.render(this.scene, this.camera);
+    this.surveillerFluidite(ecoule);
+  }
+
+  /** Téléphone trop lent : on réduit la définition par paliers plutôt que de laisser saccader. */
+  surveillerFluidite(ecoule) {
+    if (ecoule > 0.25) return; // retour d'arrière-plan, non représentatif
+    this.moyenneImage = amortir(this.moyenneImage ?? 1 / 60, ecoule, 1, ecoule);
+    this.depuisReglage = (this.depuisReglage ?? 0) + ecoule;
+    const definition = this.rendu.getPixelRatio();
+    if (this.depuisReglage < 3 || this.moyenneImage < 1 / 42 || definition <= 1) return;
+    this.rendu.setPixelRatio(Math.max(1, definition - 0.35));
+    this.depuisReglage = 0;
   }
 
   actualiserJeu(dt) {

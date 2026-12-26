@@ -56,7 +56,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=5` (`?v=6`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=6` (`?v=7`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 
@@ -83,7 +83,8 @@ js/main.js          Boucle de jeu, états, caméra
 js/config.js        Tous les réglages (vitesse, carburant, sensibilité…)
 js/controles.js     Gyroscope, tactile, clavier
 js/parcours.js      Génération des obstacles et étoiles, collisions
-js/monde.js         Ciel, lumières, sol, décor
+js/monde.js         Ciel, lumières, ombres, décor
+js/sol.js           Texture procédurale du sol
 js/oiseau.js        Oiseau et fusée
 js/modeles.js       Modèles low-poly
 js/particules.js    Flammes, fumée, éclats

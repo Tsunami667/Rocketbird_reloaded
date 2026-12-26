@@ -12,8 +12,11 @@ export const amortir = (actuel, cible, vitesse, dt) => THREE.MathUtils.damp(actu
 /**
  * Remplace l'étape de projection du vertex shader pour abaisser chaque sommet
  * selon le carré de sa distance à la caméra : le sol plat semble sphérique.
+ * Les ombres portées sont calculées dans le monde plat, elles restent donc justes.
+ * @param retouche modification supplémentaire du shader, identifiée par `cle`
  */
-export function courber(materiau) {
+export function courber(materiau, cle = '', retouche = null) {
+  materiau.customProgramCacheKey = () => `courbe-${cle}`;
   materiau.onBeforeCompile = (shader) => {
     shader.uniforms.uCourbure = { value: MONDE.courbure };
     shader.vertexShader = 'uniform float uCourbure;\n' + shader.vertexShader.replace(
@@ -29,22 +32,32 @@ export function courber(materiau) {
       mvPosition = viewMatrix * positionMonde;
       gl_Position = projectionMatrix * mvPosition;`,
     );
+    retouche?.(shader);
   };
   return materiau;
 }
 
-// Dégradé en paliers : c'est lui qui donne l'ombrage « dessin animé ».
-const paliers = new THREE.DataTexture(new Uint8Array([120, 175, 225, 255]), 4, 1, THREE.RedFormat);
+// Dégradé à 3 tons (ombre, demi-teinte, lumière) : c'est lui qui donne le cel-shading.
+const paliers = new THREE.DataTexture(new Uint8Array([70, 165, 255]), 3, 1, THREE.RedFormat);
 paliers.needsUpdate = true;
 
 export const materiauToon = (options) =>
   courber(new THREE.MeshToonMaterial({ gradientMap: paliers, ...options }));
 
+/** Variante avec un liseré doré sur les contours, comme un contre-jour de fin d'après-midi. */
+export const materiauLisere = (options) => courber(
+  new THREE.MeshToonMaterial({ gradientMap: paliers, ...options }), 'lisere', (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', /* glsl */`
+      float contour = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
+      outgoingLight += vec3(1.0, 0.72, 0.36) * smoothstep(0.62, 0.72, contour) * 0.3;
+      #include <opaque_fragment>`);
+  });
+
 /** Matériau unique du décor : la couleur est stockée dans les sommets. */
 export const materiauDecor = materiauToon({ vertexColors: true });
 
-/** Prépare un morceau de modèle : facettes, couleur, position, rotation, échelle. */
-export function piece(geometrie, couleur, { pos = [0, 0, 0], rot = [0, 0, 0], ech = [1, 1, 1] } = {}) {
+/** Prépare un morceau de modèle. `lisse` garde des normales arrondies au lieu de facettes. */
+export function piece(geometrie, couleur, { pos = [0, 0, 0], rot = [0, 0, 0], ech = [1, 1, 1], lisse = false } = {}) {
   const g = geometrie.index ? geometrie.toNonIndexed() : geometrie.clone();
   g.deleteAttribute('uv');
   g.applyMatrix4(new THREE.Matrix4().compose(
@@ -52,7 +65,7 @@ export function piece(geometrie, couleur, { pos = [0, 0, 0], rot = [0, 0, 0], ec
     new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),
     new THREE.Vector3(...ech),
   ));
-  g.computeVertexNormals(); // sans index, chaque face garde sa propre normale
+  if (!lisse) g.computeVertexNormals(); // sans index, chaque face garde sa propre normale
   const c = new THREE.Color(couleur);
   const n = g.attributes.position.count;
   const couleurs = new Float32Array(n * 3);
@@ -63,9 +76,3 @@ export function piece(geometrie, couleur, { pos = [0, 0, 0], rot = [0, 0, 0], ec
 
 /** Fusionne les morceaux : un modèle complet = un seul appel de rendu. */
 export const fusionner = (...morceaux) => mergeGeometries(morceaux.flat());
-
-/** Ombre ronde posée au sol, intégrée au modèle (bien moins coûteux qu'une vraie ombre). */
-export const ombre = (rx, rz = rx, x = 0.4, z = -0.3) =>
-  piece(new THREE.CircleGeometry(1, 14), '#4f9f35', {
-    pos: [x, 0.04, z], rot: [-Math.PI / 2, 0, 0], ech: [rx, rz, 1],
-  });

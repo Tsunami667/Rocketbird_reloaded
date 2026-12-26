@@ -6,27 +6,39 @@ const MAX = 200;
 const repere = new THREE.Object3D();
 const teinte = new THREE.Color();
 
+/** Three.js ne gère pas l'opacité par instance : on l'ajoute au shader. */
+function ajouterOpacite(shader) {
+  shader.vertexShader = 'attribute float aOpacite;\nvarying float vOpacite;\n'
+    + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOpacite = aOpacite;');
+  shader.fragmentShader = 'varying float vOpacite;\n'
+    + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vOpacite;');
+}
+
 export class Particules {
   constructor(scene) {
     this.mesh = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(1, 0), courber(new THREE.MeshBasicMaterial()), MAX);
+      new THREE.IcosahedronGeometry(1, 1),
+      courber(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 'particules', ajouterOpacite), MAX);
+    this.opacites = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
+    this.mesh.geometry.setAttribute('aOpacite', this.opacites);
     this.mesh.frustumCulled = false;
     this.liste = Array.from({ length: MAX }, () => ({
       pos: new THREE.Vector3(), vit: new THREE.Vector3(),
       de: new THREE.Color(), vers: new THREE.Color(),
-      age: 1, duree: 0, taille: 0, croissance: 0, gravite: 0,
+      age: 1, duree: 0, taille: 0, croissance: 0, gravite: 0, opacite: 0,
     }));
     for (let i = 0; i < MAX; i++) this.mesh.setColorAt(i, teinte);
     this.suivante = 0;
     scene.add(this.mesh);
   }
 
-  emettre(pos, vit, { de, vers = de, taille, duree, croissance = 0, gravite = 0 }) {
+  /** Avec `opacite`, la particule grossit et s'estompe (fumée) ; sinon elle rétrécit (flamme, éclat). */
+  emettre(pos, vit, { de, vers = de, taille, duree, croissance = 0, gravite = 0, opacite = 0 }) {
     const p = this.liste[this.suivante];
     this.suivante = (this.suivante + 1) % MAX;
     p.pos.copy(pos); p.vit.copy(vit);
     p.de.set(de); p.vers.set(vers);
-    Object.assign(p, { age: 0, taille, duree, croissance, gravite });
+    Object.assign(p, { age: 0, taille, duree, croissance, gravite, opacite });
   }
 
   /** Gerbe de particules dans toutes les directions. */
@@ -47,7 +59,8 @@ export class Particules {
       if (t < 1) {
         p.vit.y -= p.gravite * dt;
         p.pos.addScaledVector(p.vit, dt);
-        repere.scale.setScalar(p.taille * (1 + p.croissance * t) * (1 - t * t));
+        repere.scale.setScalar(p.taille * (1 + p.croissance * t) * (p.opacite ? 1 : 1 - t * t));
+        this.opacites.array[i] = p.opacite ? p.opacite * (1 - t) ** 1.5 : 1;
         repere.position.copy(p.pos);
         this.mesh.setColorAt(i, teinte.lerpColors(p.de, p.vers, t));
       } else {
@@ -57,6 +70,7 @@ export class Particules {
       this.mesh.setMatrixAt(i, repere.matrix);
     });
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.opacites.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;
   }
 }

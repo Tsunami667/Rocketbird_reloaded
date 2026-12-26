@@ -1,9 +1,25 @@
 // Le héros : un oiseau jaune tout rond et sa fusée rouge.
 import * as THREE from 'three';
 import { VOL } from './config.js';
-import { amortir, borner, courber, hasard, materiauToon } from './outils.js';
+import { amortir, borner, courber, hasard, materiauLisere } from './outils.js';
 
 const sphere = new THREE.SphereGeometry(1, 24, 18);
+
+/** Disque sombre au bord légèrement fondu. */
+function textureOmbre() {
+  const toile = document.createElement('canvas');
+  toile.width = toile.height = 128;
+  const ctx = toile.getContext('2d');
+  const d = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  d.addColorStop(0, 'rgba(38,48,24,.72)');
+  d.addColorStop(0.72, 'rgba(38,48,24,.62)');
+  d.addColorStop(1, 'rgba(38,48,24,0)');
+  ctx.fillStyle = d;
+  ctx.fillRect(0, 0, 128, 128);
+  const texture = new THREE.CanvasTexture(toile);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
 
 export class Oiseau {
   constructor(scene, particules) {
@@ -16,21 +32,26 @@ export class Oiseau {
     this.construireFusee();
     this.groupe.traverse((o) => { o.frustumCulled = false; });
 
+    // Repère de position : juste à la verticale, contrairement aux ombres du soleil.
+    // L'oiseau ne projette donc pas d'ombre réelle, qui ferait double emploi.
     this.ombre = new THREE.Mesh(
-      new THREE.CircleGeometry(0.8, 20).rotateX(-Math.PI / 2),
-      courber(new THREE.MeshBasicMaterial({ color: '#1f5a1c', transparent: true, opacity: 0.35, depthWrite: false })),
+      new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2),
+      courber(new THREE.MeshBasicMaterial({
+        map: textureOmbre(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+      })),
     );
     this.ombre.position.y = 0.07;
     scene.add(this.ombre);
 
     this.temps = 0;
+    this.virage = 0; // -1 (gauche) à 1 (droite)
     this.reserveParticules = 0;
     this.reinitialiser();
     this.corps.rotation.y = 2.5;
   }
 
   ajouter(parent, geometrie, couleur, pos, ech = [1, 1, 1], rot = [0, 0, 0]) {
-    const m = new THREE.Mesh(geometrie, materiauToon({ color: couleur }));
+    const m = new THREE.Mesh(geometrie, materiauLisere({ color: couleur }));
     m.position.set(...pos); m.scale.set(...ech); m.rotation.set(...rot);
     parent.add(m);
     return m;
@@ -100,6 +121,7 @@ export class Oiseau {
   reinitialiser() {
     this.cibleX = 0;
     this.vitesseChute = 0;
+    this.virage = 0;
     this.groupe.position.set(0, VOL.altitude, 0);
     this.corps.rotation.set(0, this.corps.rotation.y, 0);
     for (const f of this.flammes) f.visible = true;
@@ -108,9 +130,9 @@ export class Oiseau {
   animer(dt, battement, poussee, vitesseMonde) {
     this.temps += dt;
     this.phase = (this.phase || 0) + dt * battement;
-    for (const { pivot, cote } of this.ailes) pivot.rotation.z = cote * (0.15 + Math.sin(this.phase) * 0.6);
+    for (const { pivot, cote } of this.ailes) pivot.rotation.z = cote * (0.15 + Math.sin(this.phase) * 0.6) + this.virage * 0.35;
     this.flammes.forEach((f, i) => f.scale.set(1, 1, poussee * hasard(0.7, 1.15) * (i ? 0.9 : 1)));
-    this.ombre.position.x = this.x + 0.2;
+    this.ombre.position.x = this.x;
     const hauteur = this.groupe.position.y;
     this.ombre.scale.setScalar(borner(1.25 - hauteur * 0.15, 0.5, 1.2));
     if (poussee > 0) this.emettreTrainee(dt, poussee, vitesseMonde);
@@ -118,20 +140,20 @@ export class Oiseau {
 
   /** Flammes et fumée, avec un débit indépendant du nombre d'images par seconde. */
   emettreTrainee(dt, poussee, vitesseMonde) {
-    this.reserveParticules += dt * 65 * poussee;
+    this.reserveParticules += dt * 85 * poussee;
     this.corps.updateWorldMatrix(true, true);
     const tuyere = this.flammes[0].localToWorld(new THREE.Vector3(0, 0, 0.25));
     const direction = this.flammes[0].getWorldDirection(new THREE.Vector3());
     while (this.reserveParticules > 1) {
       this.reserveParticules--;
-      const fumee = Math.random() < 0.3;
+      const fumee = Math.random() < 0.32;
       const v = direction.clone().multiplyScalar(fumee ? 3 : 5);
       v.x += hasard(-0.7, 0.7);
       v.y += hasard(-0.4, 0.4) + (fumee ? 1 : 0);
       v.z += vitesseMonde * 0.12;
       this.particules.emettre(tuyere, v, fumee
-        ? { de: '#ffffff', vers: '#d5dde4', taille: hasard(0.06, 0.11), duree: hasard(0.35, 0.6), croissance: 1.2 }
-        : { de: '#ffdf4d', vers: '#ff4a1c', taille: hasard(0.06, 0.12), duree: hasard(0.15, 0.32) });
+        ? { de: '#fff1dc', vers: '#ffffff', taille: hasard(0.07, 0.11), duree: hasard(0.5, 0.85), croissance: 3, opacite: 0.75 }
+        : { de: '#fff07a', vers: '#ff6a1a', taille: hasard(0.06, 0.12), duree: hasard(0.15, 0.32) });
     }
   }
 
@@ -151,10 +173,12 @@ export class Oiseau {
     const vx = dt > 0 ? (p.x - avant) / dt : 0;
     const penche = borner(vx / VOL.vitesseLaterale, -1.3, 1.3);
     const r = this.corps.rotation;
-    r.z = amortir(r.z, -penche * 0.55, 10, dt);
+    this.virage = amortir(this.virage, penche, 9, dt);
+    // Roulis dans le virage, plus un léger dandinement permanent
+    r.z = amortir(r.z, -penche * 0.7 + Math.sin(this.temps * 2.3) * 0.05, 10, dt);
     r.y = amortir(r.y, -penche * 0.3, 8, dt);
     r.x = amortir(r.x, -0.06, 8, dt);
-    this.animer(dt, 20, 1, vitesseMonde);
+    this.animer(dt, 20 + Math.abs(this.virage) * 14, 1, vitesseMonde); // il bat plus vite pour tourner
   }
 
   /** Fin de partie : culbute après un choc, ou piqué en cas de panne sèche. */

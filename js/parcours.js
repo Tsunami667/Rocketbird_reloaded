@@ -62,7 +62,11 @@ export class Parcours {
         objet.ailes.position.set(0, 5.9, 1.5);
         mesh.add(objet.ailes);
       }
-      mesh.traverse((m) => { m.frustumCulled = false; });
+      mesh.traverse((m) => {
+        m.frustumCulled = false;
+        m.castShadow = true;
+        m.receiveShadow = !etoile;
+      });
       this.scene.add(mesh);
     }
     objet.mesh.position.set(x, etoileHauteur(type), z);
@@ -128,7 +132,7 @@ export class Parcours {
     this.actifs = this.actifs.filter((o) => {
       const p = o.mesh.position, zAvant = p.z;
       p.z += d;
-      if (o.ailes) o.ailes.rotation.z -= dt * 1.4;
+      if (o.ailes) o.ailes.rotation.z -= dt * 1.9;
       if (o.etoile) {
         o.mesh.rotation.y = this.temps * 3 + o.phase;
         p.y = etoileHauteur('etoile') + Math.sin(this.temps * 3 + o.phase) * 0.15;
