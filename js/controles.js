@@ -1,5 +1,5 @@
 // Les trois modes de pilotage, actifs en parallèle : gyroscope, glissement, clavier.
-import { CONTROLES, MONDE } from './config.js';
+import { CONTROLES } from './config.js';
 import { amortir, borner } from './outils.js';
 
 const RAD = Math.PI / 180;
@@ -111,18 +111,26 @@ export class Controles {
     const s = this.surface;
     s.addEventListener('pointerdown', (e) => {
       if (this.pointeur) return;
-      this.pointeur = { id: e.pointerId, x: e.clientX };
+      this.pointeur = { id: e.pointerId, x: e.clientX, depart: e.clientX };
       s.setPointerCapture(e.pointerId);
     });
     s.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.pointeur?.id) return;
-      const metresParPixel = (MONDE.demiLargeur * 2) / (window.innerWidth * CONTROLES.glisseLargeur);
+      const metresParPixel = CONTROLES.glisseMetres / (window.innerWidth * CONTROLES.glisseLargeur);
       this.glisse += (e.clientX - this.pointeur.x) * metresParPixel * this.sensibilite;
       this.pointeur.x = e.clientX;
     });
     const lacher = (e) => { if (e.pointerId === this.pointeur?.id) this.pointeur = null; };
     s.addEventListener('pointerup', lacher);
     s.addEventListener('pointercancel', lacher);
+  }
+
+  /** Le monde n'a pas de bord, l'écran si : un doigt arrivé au bout continue de tourner. */
+  axeBord() {
+    if (!this.pointeur) return 0;
+    const { x, depart } = this.pointeur, largeur = window.innerWidth;
+    const sens = x > largeur * (1 - CONTROLES.glisseBord) ? 1 : x < largeur * CONTROLES.glisseBord ? -1 : 0;
+    return (x - depart) * sens > largeur * 0.1 ? sens : 0; // seulement s'il y a été amené en glissant
   }
 
   // ---------- 3. Clavier ----------
@@ -149,6 +157,6 @@ export class Controles {
     this.axeGyro = amortir(this.axeGyro, this.pointeur ? 0 : this.cibleGyro, CONTROLES.gyroLissage, dt);
     const glisse = this.glisse;
     this.glisse = 0;
-    return { axe: borner(this.axeClavier + this.axeGyro, -1, 1), glisse };
+    return { axe: borner(this.axeClavier + this.axeGyro + this.axeBord(), -1, 1), glisse };
   }
 }

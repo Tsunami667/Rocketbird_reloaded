@@ -1,6 +1,6 @@
 // Flocons du mode Difficile : une chute lente, portée par le vent de la course.
 import * as THREE from 'three';
-import { hasard } from './outils.js';
+import { autour, hasard } from './outils.js';
 
 const NOMBRE = 230;
 const VOLUME = { x: 16, haut: 12, zMin: -34, zMax: 7 };
@@ -33,7 +33,7 @@ export class Neige {
       f.z += vitesseMonde * 0.4 * dt; // moins vite que le sol, pour garder une impression de douceur
       if (f.y < 0) f.y += VOLUME.haut;
       if (f.z > VOLUME.zMax) f.z -= VOLUME.zMax - VOLUME.zMin;
-      this.repere.position.set(xCamera + f.x + Math.sin(this.temps * 1.3 + f.phase) * 0.5, f.y, f.z);
+      this.repere.position.set(autour(f.x, xCamera, VOLUME.x) + Math.sin(this.temps * 1.3 + f.phase) * 0.5, f.y, f.z);
       this.repere.scale.setScalar(f.taille);
       this.repere.updateMatrix();
       this.mesh.setMatrixAt(i, this.repere.matrix);

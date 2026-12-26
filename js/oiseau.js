@@ -443,13 +443,14 @@ export class Oiseau {
 
   get x() { return this.groupe.position.x; }
 
+  /** Prêt à voler, là où il se trouve : le monde n'a pas de centre. */
   reinitialiser() {
-    this.cibleX = 0;
+    this.cibleX = this.x;
     this.vitesseChute = 0;
     this.virage = 0;
     this.tousse = false;
     this.rate = 0;
-    this.groupe.position.set(0, VOL.altitude, 0);
+    this.groupe.position.set(this.x, VOL.altitude, 0);
     this.corps.rotation.set(0, this.corps.rotation.y, 0);
     for (const f of this.flammes) f.visible = true;
   }
@@ -551,8 +552,8 @@ export class Oiseau {
   }
 
   /** Pilotage : `axe` (-1 à 1) règle une vitesse, `glisse` un déplacement direct. */
-  voler(dt, axe, glisse, limite, vitesseMonde) {
-    this.cibleX = borner(this.cibleX + axe * VOL.vitesseLaterale * dt + glisse, -limite, limite);
+  voler(dt, axe, glisse, vitesseMonde) {
+    this.cibleX += axe * VOL.vitesseLaterale * dt + glisse;
     const p = this.groupe.position, avant = p.x;
     p.x = amortir(p.x, this.cibleX, VOL.reactivite, dt);
     p.y = VOL.altitude + Math.sin(this.temps * 3) * 0.1;

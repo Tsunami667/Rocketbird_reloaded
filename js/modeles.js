@@ -27,9 +27,9 @@ const arbreRond = (neige) => fusionner(
     rond(1.4, NEIGE_OMBRE, { pos: [-0.1, 2.95, 0] }),
     rond(0.95, NEIGE, { pos: [0.48, 4, 0.06] }),
   ] : [],
-  rond(0.22, ROUGE, { pos: [-0.8, 2.5, 1.27] }),
-  rond(0.22, ROUGE, { pos: [0.7, 2.25, 1.27] }),
-  rond(0.22, ROUGE, { pos: [neige ? 0 : 0.3, neige ? 2.1 : 3.5, neige ? 1.38 : 1.05] }),
+  rond(0.22, ROUGE, { pos: [-0.8, 2.5, 1.27] }, 1),
+  rond(0.22, ROUGE, { pos: [0.7, 2.25, 1.27] }, 1),
+  rond(0.22, ROUGE, { pos: [neige ? 0 : 0.3, neige ? 2.1 : 3.5, neige ? 1.38 : 1.05] }, 1),
 );
 
 const sapin = (neige) => fusionner(
@@ -204,6 +204,47 @@ function vache() {
   );
 }
 
+/**
+ * Grande grange ouverte de part en part : la porte mesure 7 m de large sur 5,5 m de haut,
+ * pour l'oiseau comme pour la caméra qui le suit. Les murs vont de 3,5 à 6 m de l'axe.
+ */
+function grange(neige) {
+  const P = 9, TOIT = '#7b5a4a', FONCE = '#b93c2e';
+  const profil = new THREE.Shape([[-6, 0], [6, 0], [3.6, 2.5], [0, 3.6], [-3.6, 2.5]].map((p) => new THREE.Vector2(...p)));
+  // Toit brisé : deux pans raides en bas, deux pans doux en haut
+  const pans = [[6.4, -0.4, 3.5, 2.65], [3.7, 2.55, -0.05, 3.72]];
+  const pan = (couleur, dessus, retrait, prof) => [-1, 1].flatMap((c) => pans.map(([x1, y1, x2, y2]) => {
+    const l = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x1 - x2);
+    return piece(boite(l - retrait, 0.24, prof), couleur, {
+      pos: [c * ((x1 + x2) / 2 + Math.sin(a) * dessus), 6.2 + (y1 + y2) / 2 + Math.cos(a) * dessus, 0], rot: [0, 0, -c * a] });
+  }));
+  return fusionner(
+    piece(new THREE.ExtrudeGeometry(profil, { depth: P, bevelEnabled: false }), ROUGE, { pos: [0, 6.2, -P / 2] }),
+    pan(TOIT, 0.05, 0, P + 1),
+    neige ? pan(NEIGE, 0.22, 0.5, P + 0.7) : [],
+    [-1, 1].flatMap((c) => [
+      piece(boite(2.5, 6.2, P), ROUGE, { pos: [c * 4.75, 3.1, 0] }),
+      piece(boite(2.7, 0.5, P + 0.2), '#b9a58c', { pos: [c * 4.75, 0.25, 0] }),
+      // Poteaux intérieurs
+      ...[-2.6, 0, 2.6].map((z) => piece(boite(0.16, 5.9, 0.35), FONCE, { pos: [c * 3.46, 3, z] })),
+    ]),
+    // Les deux façades : encadrement blanc, vantaux ouverts contre le mur et lucarne
+    [-1, 1].flatMap((f) => [
+      piece(boite(7.4, 0.7, 0.3), CREME, { pos: [0, 5.85, f * (P / 2 + 0.05)] }),
+      ...[-1, 1].flatMap((c) => [
+        piece(boite(0.4, 5.7, 0.3), CREME, { pos: [c * 3.55, 2.85, f * (P / 2 + 0.05)] }),
+        piece(boite(1.9, 4.4, 0.14), CREME, { pos: [c * 4.85, 2.5, f * (P / 2 + 0.08)] }),
+        piece(boite(1.6, 4.1, 0.14), FONCE, { pos: [c * 4.85, 2.5, f * (P / 2 + 0.12)] }),
+        piece(boite(0.18, 4.2, 0.12), CREME, { pos: [c * 4.85, 2.5, f * (P / 2 + 0.17)], rot: [0, 0, 0.36] }),
+        piece(boite(0.18, 4.2, 0.12), CREME, { pos: [c * 4.85, 2.5, f * (P / 2 + 0.17)], rot: [0, 0, -0.36] }),
+      ]),
+      piece(boite(1.9, 1.7, 0.2), CREME, { pos: [0, 7.6, f * (P / 2 + 0.05)] }),
+      piece(boite(1.5, 1.3, 0.2), '#5a2f25', { pos: [0, 7.6, f * (P / 2 + 0.1)] }),
+      piece(boite(1.5, 0.45, 0.22), '#e3b448', { pos: [0, 7.15, f * (P / 2 + 0.12)] }),
+    ]),
+  );
+}
+
 const buisson = (neige) => fusionner(
   rond(0.8, neige ? '#5b8f6b' : '#57a347', { pos: [0, 0.5, 0] }),
   rond(0.55, neige ? '#7aa780' : '#7fb950', { pos: [0.7, 0.35, 0.1] }),
@@ -241,6 +282,7 @@ export const MODELES = {
   moulin: moulin(false),
   ailesMoulin: ailesMoulin(),
   ferme: ferme(false),
+  grange: grange(false),
   vache: vache(),
 
   // Éléments purement décoratifs
@@ -273,6 +315,7 @@ export const MODELES_HIVER = {
   epouvantailRouge: epouvantail(true, '#cf4b3e', '#4c5f8c'),
   moulin: moulin(true),
   ferme: ferme(true),
+  grange: grange(true),
   colline: fusionner(rond(1, '#cfd8ef', {}, 2)),
   buisson: buisson(true),
   touffe: touffe(['#a99f86', '#c3b897', '#9aa58f']),

@@ -20,6 +20,12 @@ La vitesse augmente avec la distance parcourue, jusqu'au plafond du mode.
 - La partie s'arrête au premier obstacle touché ou quand la jauge est vide.
 - Les 10 meilleures distances de chaque mode sont conservées dans le navigateur (`localStorage`).
 
+## Un monde sans fin
+
+L'oiseau peut tourner indéfiniment. Le terrain est découpé en voies de 21 m : celles situées à moins de 80 m de lui existent, les autres sont créées ou retirées sous l'horizon. Chaque voie contient un passage libre, toujours à portée de l'oiseau.
+
+Des séquences scriptées s'intercalent sur sa trajectoire, avec au moins 18 m de terrain libre avant et après. Fréquence et espacement se règlent dans `SEQUENCES` (`js/config.js`) ; leur contenu est dans `js/sequences.js`.
+
 ## Hangar
 
 Des couleurs d'oiseau, des fusées, des traînées et des casques se débloquent avec le total d'étoiles attrapées ou la meilleure distance. Le catalogue et les conditions sont dans `js/skins.js`, les formes et les effets dans `js/oiseau.js`. Toucher un élément verrouillé le montre sur l'oiseau sans l'équiper. Un élément gagné reste acquis, même si sa condition change ensuite.
@@ -78,7 +84,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=15` (`?v=16`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=16` (`?v=17`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 
@@ -105,7 +111,8 @@ icon.png            Icône de l'appli et de l'onglet
 js/main.js          Boucle de jeu, états, caméra
 js/config.js        Tous les réglages, dont CONFIG : les paramètres des 4 modes
 js/controles.js     Gyroscope, tactile, clavier
-js/parcours.js      Génération des obstacles et étoiles, collisions
+js/parcours.js      Monde sans fin : voies d'obstacles autour de l'oiseau, étoiles, collisions
+js/sequences.js     Séquences scriptées : couloir de barrières, allée d'arbres, grange
 js/monde.js         Ciel, lumières, ombres, décor
 js/sol.js           Texture procédurale du sol
 js/oiseau.js        Oiseau et fusée

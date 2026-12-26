@@ -49,7 +49,7 @@ export const MONDE = {
   courbure: 0.0023,     // force de l'effet « petite planète »
   zApparition: -150,    // les objets naissent ici, cachés sous l'horizon
   zDisparition: 14,     // et sont recyclés ici, derrière la caméra
-  demiLargeur: 8.5,     // limite latérale de l'oiseau
+  demiFenetre: 80,      // les voies d'obstacles existent jusqu'à cette distance à gauche et à droite de l'oiseau
 };
 
 export const VOL = {
@@ -83,6 +83,7 @@ export const STOCKAGE = {
 };
 
 export const PARCOURS = {
+  largeurVoie: 21,      // le terrain est découpé en bandes parallèles, chacune avec son passage
   premiereRangee: -55,
   intervalleDepart: 1.4, // secondes entre deux rangées, pour une densité de 1
   intervalleMin: 0.75,
@@ -91,11 +92,21 @@ export const PARCOURS = {
   ecartEtoile: 3.5,      // distance maximale d'une étoile au couloir libre
 };
 
+/** Séquences scriptées, intercalées dans le parcours aléatoire. Distances en mètres. */
+export const SEQUENCES = {
+  premiere: 40,          // vol aléatoire avant la première, en plus de la distance d'apparition
+  intervalle: [90, 170], // vol aléatoire entre deux séquences
+  espace: 18,            // terrain libre avant et après chacune
+  enchainement: 0.3,     // probabilité d'en enchaîner deux
+};
+
 export const CONTROLES = {
   gyroZoneMorte: 2.5,    // degrés ignorés autour de l'horizontale
   gyroAngleMax: 24,      // degrés pour braquer à fond, à sensibilité 1
   gyroLissage: 12,
   gyroNeutreMax: 35,     // degrés ; limite du calibrage automatique
   clavierLissage: 14,
-  glisseLargeur: 0.45,   // fraction d'écran à parcourir pour traverser la piste
+  glisseLargeur: 0.45,   // fraction d'écran à parcourir pour se décaler de glisseMetres
+  glisseMetres: 17,
+  glisseBord: 0.12,      // doigt amené jusqu'à cette bande au bord de l'écran : le virage continue
 };

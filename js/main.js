@@ -1,6 +1,6 @@
 // Point d'entrée : assemble les modules et gère la boucle de jeu.
 import * as THREE from 'three';
-import { CARBURANT, CONFIG, MONDE } from './config.js';
+import { CARBURANT, CONFIG } from './config.js';
 import { Controles } from './controles.js';
 import { Defis } from './defis.js';
 import { Interface } from './interface.js';
@@ -21,7 +21,8 @@ import { Sons } from './sons.js';
 const FOV_MAX = 58;      // champ de vision vertical, en degrés
 const ELAN_FOV = 9;      // degrés ajoutés progressivement jusqu'à la vitesse maximale
 const DISTANCE_CAMERA = 8.3; // entre la caméra et l'oiseau en vol
-const MARGE_BORD = 1.7;  // place gardée à l'écran pour l'aile, en mètres
+const DEMI_VUE = 10.2;   // demi-largeur maximale visible à hauteur de l'oiseau, en mètres
+const ECART_VIRAGE = 0.45; // l'oiseau file vers le bord de l'écran dans les virages, jusqu'à cette fraction
 const PAS_DECOMPTE = 0.6;   // durée de chaque chiffre du 3 - 2 - 1, en secondes
 const DUREE_SECOUSSE = 0.45;
 const DUREE_CHUTE = 1.3; // secondes entre l'accident et l'écran de Game Over
@@ -114,14 +115,10 @@ class Jeu {
     this.rendu.setSize(l, h, false);
     this.camera.aspect = l / h;
     // Écran très large (barre de Safari affichée…) : on resserre le champ de vision,
-    // sinon les bords de l'écran seraient plus loin que les limites de la piste.
-    const pente = (MONDE.demiLargeur + MARGE_BORD) / (DISTANCE_CAMERA * this.camera.aspect);
+    // sinon l'oiseau paraîtrait minuscule au milieu du paysage.
+    const pente = DEMI_VUE / (DISTANCE_CAMERA * this.camera.aspect);
     this.fovBase = Math.min(FOV_MAX, 2 * THREE.MathUtils.radToDeg(Math.atan(pente)));
-
-    // La caméra suit juste assez pour que l'oiseau, en bout de piste, frôle le bord de l'écran
-    const demiVue = DISTANCE_CAMERA * demiTangente(this.fovBase) * this.camera.aspect;
-    const ecartMax = Math.max(demiVue - MARGE_BORD, 0);
-    this.suiviCamera = THREE.MathUtils.clamp(1 - ecartMax / MONDE.demiLargeur, 0, 1);
+    this.demiVue = DISTANCE_CAMERA * demiTangente(this.fovBase) * this.camera.aspect;
   }
 
   // ---------- Déroulement d'une partie ----------
@@ -134,12 +131,13 @@ class Jeu {
     this.pluie.active = this.mode.precipitation === 'pluie';
     this.neige.active = this.mode.precipitation === 'neige';
     this.oiseau.reglerMode(this.mode);
+    this.parcours.preparer(this.mode, this.oiseau.x);
     this.interface.afficherRecord(id);
   }
 
   revenirAuMenu() {
-    this.parcours.vider();
     this.oiseau.reinitialiser();
+    this.parcours.preparer(this.mode, this.oiseau.x);
     this.vitesse = 0;
     this.changerEtat('accueil');
     this.interface.boutonJouer.focus({ preventScroll: true });
@@ -174,6 +172,7 @@ class Jeu {
     this.vitesse = this.mode.baseSpeed;
     this.elan = 0;
     this.aBouge = false;
+    this.xDepart = this.oiseau.x;
     this.etoiles = 0;
     this.sauvetages = 0; // étoiles prises juste avant la panne sèche
     this.defis.commencer();
@@ -183,7 +182,7 @@ class Jeu {
     this.interface.afficherDecompte(0);
     this.oiseau.reinitialiser();
     this.controles.reinitialiser();
-    this.parcours.reinitialiser(this.mode);
+    if (!this.parcours.neuf) this.parcours.preparer(this.mode, this.oiseau.x); // sinon, on part du décor de l'accueil
     this.changerEtat('jeu');
     document.activeElement?.blur(); // Espace ne doit pas réactiver un bouton masqué
     this.annoncerControles();
@@ -296,7 +295,11 @@ class Jeu {
     }
 
     if (this.etat === 'jeu') this.actualiserJeu(dt);
-    else if (this.etat === 'accueil') this.oiseau.planer(dt);
+    else if (this.etat === 'accueil') {
+      this.oiseau.planer(dt);
+      this.monde.avancer(0, this.oiseau.x);
+      this.parcours.avancer(0, dt, this.oiseau.x, this.mode.baseSpeed, 0, false);
+    }
     else this.actualiserChute(dt);
 
     this.particules.actualiser(dt);
@@ -333,12 +336,12 @@ class Jeu {
     if (this.recordABattre && this.distance > this.recordABattre) this.feterRecord();
 
     const { axe, glisse } = this.controles.lire(dt);
-    this.oiseau.voler(dt, axe, glisse, MONDE.demiLargeur, this.vitesse);
-    if (!this.aBouge && Math.abs(this.oiseau.cibleX) > 0.6) { // le joueur a compris : l'aide s'efface
+    this.oiseau.voler(dt, axe, glisse, this.vitesse);
+    if (!this.aBouge && Math.abs(this.oiseau.cibleX - this.xDepart) > 0.6) { // le joueur a compris : l'aide s'efface
       this.aBouge = true;
       this.interface.masquerMessage();
     }
-    this.monde.avancer(d);
+    this.monde.avancer(d, this.oiseau.x);
     const { etoiles, choc } = this.parcours.avancer(d, dt, this.oiseau.x, this.vitesse, difficulte);
 
     this.carburant -= fuelDrainRate * THREE.MathUtils.lerp(1, CARBURANT.facteurVitesseMax, difficulte) * dt;
@@ -383,8 +386,8 @@ class Jeu {
     this.oiseau.tomber(dt);
     // Après un choc le monde s'arrête net ; en panne sèche il ralentit
     this.vitesse = this.choc ? 0 : amortir(this.vitesse, 0, 3, dt);
-    this.monde.avancer(this.vitesse * dt);
-    this.parcours.avancer(this.vitesse * dt, dt, Infinity, this.mode.baseSpeed, 0);
+    this.monde.avancer(this.vitesse * dt, this.oiseau.x);
+    this.parcours.avancer(this.vitesse * dt, dt, this.oiseau.x, this.mode.baseSpeed, 0, false);
     this.tempsChute += dt;
     if (this.etat === 'chute' && this.tempsChute > DUREE_CHUTE) {
       const distance = Math.floor(this.distance);
@@ -402,7 +405,7 @@ class Jeu {
     const x = this.oiseau.x;
 
     // Le champ s'élargit avec la vitesse et la caméra se rapproche d'autant : le décor file
-    // davantage, mais l'oiseau garde sa taille et atteint toujours les bords de l'écran.
+    // davantage, mais l'oiseau garde sa taille à l'écran.
     this.elanCamera = immediat ? 0 : amortir(this.elanCamera, this.etat === 'jeu' ? this.elan : 0, 2.5, dt);
     this.camera.fov = this.fovBase + ELAN_FOV * this.elanCamera;
     this.camera.updateProjectionMatrix();
@@ -411,15 +414,22 @@ class Jeu {
     // Derrière un menu, l'oiseau est cadré dans la partie droite restée libre
     const demiVue = 5.6 * demiTangente(this.fovBase) * this.camera.aspect;
     const decalage = demiVue * (this.etat === 'fin' ? 0.77 : 0.6);
-    const position = menu ? [x - decalage * 0.8, 2.7, 5.6] : [x * this.suiviCamera, 1.7 + 2.8 * recul, 8 * recul];
-    const visee = menu ? [x - decalage, 1.75, 0] : [x * this.suiviCamera, 1.9, -8];
+    // En vol, la caméra suit l'oiseau sans fin, avec un retard dans les virages : il glisse vers
+    // le bord de l'écran puis revient au centre. Abscisses relatives à l'oiseau.
+    let ecart = -THREE.MathUtils.clamp(this.oiseau.virage, -1, 1) * ECART_VIRAGE * this.demiVue;
+    const { portail } = this.parcours;
+    if (portail && !menu) ecart = THREE.MathUtils.clamp(x + ecart, portail.x - 2.4, portail.x + 2.4) - x;
+    const position = menu ? [-decalage * 0.8, 2.7, 5.6] : [ecart, 1.7 + 2.8 * recul, 8 * recul];
+    const visee = menu ? [-decalage, 1.75, 0] : [ecart, 1.9, -8];
     ['x', 'y', 'z'].forEach((axe, i) => {
       const p = this.positionCamera, v = this.viseeCamera;
-      p[axe] = immediat ? position[i] : amortir(p[axe], position[i], menu ? 3 : 7, dt);
-      v[axe] = immediat ? visee[i] : amortir(v[axe], visee[i], menu ? 3 : 7, dt);
+      const vivacite = axe === 'x' && !portail ? 4 : 9;
+      p[axe] = immediat ? position[i] : amortir(p[axe], position[i], menu ? 3 : vivacite, dt);
+      v[axe] = immediat ? visee[i] : amortir(v[axe], visee[i], menu ? 3 : vivacite, dt);
     });
     this.camera.position.copy(this.positionCamera);
-    this.camera.lookAt(this.viseeCamera);
+    this.camera.position.x += x;
+    this.camera.lookAt(this.viseeCamera.x + x, this.viseeCamera.y, this.viseeCamera.z);
 
     if (this.secousse > 0) {
       this.secousse = Math.max(this.secousse - dt / DUREE_SECOUSSE, 0);

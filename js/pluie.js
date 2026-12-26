@@ -1,6 +1,6 @@
 // Pluie du mode Turbo Rocket : des traits qui tombent et filent vers la caméra.
 import * as THREE from 'three';
-import { hasard } from './outils.js';
+import { autour, hasard } from './outils.js';
 
 const NOMBRE = 420;
 const VOLUME = { x: 15, haut: 13, zMin: -36, zMax: 9 };
@@ -35,7 +35,7 @@ export class Pluie {
       g.addScaledVector(this.mouvement, dt);
       if (g.y < 0) { g.y += VOLUME.haut; g.x = hasard(-VOLUME.x, VOLUME.x); }
       if (g.z > VOLUME.zMax) g.z -= profondeur;
-      this.repere.position.set(g.x + xCamera, g.y, g.z);
+      this.repere.position.set(autour(g.x, xCamera, VOLUME.x), g.y, g.z);
       this.repere.updateMatrix();
       this.mesh.setMatrixAt(i, this.repere.matrix);
     });

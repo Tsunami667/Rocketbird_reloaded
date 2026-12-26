@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MONDE } from './config.js';
 import { MODELES, MODELES_HIVER } from './modeles.js';
 import { MOTIF, creerTextureSol } from './sol.js';
-import { hasard, materiauDecor, materiauToon } from './outils.js';
+import { autour, hasard, materiauDecor, materiauToon } from './outils.js';
 
 // Le bas du ciel est repris par le brouillard : l'horizon se fond sans cassure.
 // `astre` : position de la lumière principale ; plus elle est basse, plus les ombres s'allongent.
@@ -62,13 +62,14 @@ function creerCiel() {
 }
 
 /**
- * Groupe d'objets identiques dessinés en un seul appel. Ils défilent
- * et réapparaissent à l'horizon lorsqu'ils dépassent la caméra.
+ * Groupe d'objets identiques dessinés en un seul appel. Ils défilent et réapparaissent
+ * à l'horizon lorsqu'ils dépassent la caméra, ou de l'autre côté quand l'oiseau s'éloigne :
+ * la bande reste centrée sur lui, sur `demi` mètres de part et d'autre.
  */
 class Bande {
   /** @param modele nom du modèle, pour pouvoir passer à sa version enneigée */
-  constructor(scene, modele, nombre, placer, { vitesse = 1, ombres = false, materiau = materiauDecor, zMin = -170, zMax = MONDE.zDisparition } = {}) {
-    Object.assign(this, { modele, vitesse, zMax, longueur: zMax - zMin });
+  constructor(scene, modele, nombre, placer, { demi, vitesse = 1, ombres = false, materiau = materiauDecor, zMin = -170, zMax = MONDE.zDisparition } = {}) {
+    Object.assign(this, { modele, demi, vitesse, zMax, longueur: zMax - zMin });
     this.mesh = new THREE.InstancedMesh(MODELES[modele], materiau, nombre);
     this.mesh.castShadow = ombres;
     this.mesh.receiveShadow = ombres;
@@ -86,22 +87,25 @@ class Bande {
     scene.add(this.mesh);
   }
 
-  avancer(d) {
+  /** @param dx déplacement latéral de l'oiseau, arrivé en `x`. Au loin (`vitesse` < 1), le décor le suit en partie. */
+  avancer(d, x, dx) {
     const m = this.mesh.instanceMatrix.array;
-    for (let i = 14; i < m.length; i += 16) { // élément 14 = translation en z
-      m[i] += d * this.vitesse;
-      if (m[i] > this.zMax) m[i] -= this.longueur;
+    for (let i = 0; i < m.length; i += 16) { // éléments 12 et 14 = translations en x et en z
+      m[i + 12] = autour(m[i + 12] + dx * (1 - this.vitesse), x, this.demi);
+      m[i + 14] += d * this.vitesse;
+      if (m[i + 14] > this.zMax) m[i + 14] -= this.longueur;
+      if (this.hauteurs) { // les collines s'aplanissent devant l'oiseau, qui ne doit pas les traverser
+        m[i + 5] = this.hauteurs[i / 16] * THREE.MathUtils.smoothstep(Math.abs(m[i + 12] - x), 26, 58);
+      }
     }
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
-/** Position latérale hors de la piste, à gauche ou à droite. */
-const basCote = (min, max) => (Math.random() < 0.5 ? -1 : 1) * hasard(min, max);
-
 export class Monde {
   constructor(scene) {
     this.scene = scene;
+    this.x = 0; // abscisse suivie par le sol, les lumières et le décor
     scene.fog = new THREE.Fog('#ffffff', 35, 230);
     this.ciel = creerCiel();
     scene.add(this.ciel);
@@ -122,49 +126,47 @@ export class Monde {
 
     // Légèrement lumineux et bleuté, sinon le reflet du gazon assombrit les nuages
     const materiauNuage = this.materiauNuage = materiauToon({});
-    const poser = (min, max, eMin, eMax, teintes) => (o) => {
-      o.position.set(basCote(min, max), 0, 0);
-      o.rotation.y = hasard(-0.6, 0.6);
-      o.scale.setScalar(hasard(eMin, eMax));
-      return teintes && teintes[Math.floor(Math.random() * teintes.length)];
-    };
-    // Multipliées à la couleur du feuillage : des arbres tous un peu différents
-    const FEUILLAGE = ['#ffffff', '#fff3d0', '#ffe9b8', '#e9f5e0'];
-    const ombres = { ombres: true };
+    const DEMI = { sol: 45, colline: 120, nuage: 130, ballon: 150 }; // au-delà, tout est sous l'horizon
+    // Arbres, vaches et fermes sont dans parcours.js : ici, rien que l'on puisse percuter
     this.bandes = [
-      new Bande(scene, 'arbreRond', 40, poser(14, 60, 0.9, 1.6, FEUILLAGE), ombres),
-      new Bande(scene, 'sapin', 40, poser(14, 60, 0.9, 1.7, FEUILLAGE), ombres),
-      new Bande(scene, 'buisson', 40, poser(12, 40, 0.7, 1.4, FEUILLAGE), ombres),
-      new Bande(scene, 'vache', 8, poser(15, 32, 0.9, 1.1), ombres),
-      new Bande(scene, 'ferme', 3, poser(20, 36, 1.2, 1.5), ombres),
-      new Bande(scene, 'colline', 14, (o) => {
-        o.position.set(basCote(44, 80), -1, 0);
+      new Bande(scene, 'buisson', 26, (o) => {
+        o.position.set(hasard(-DEMI.sol, DEMI.sol), 0, 0);
+        o.rotation.y = hasard(-0.6, 0.6);
+        o.scale.setScalar(hasard(0.35, 0.5)); // assez bas pour être survolés
+        return ['#ffffff', '#fff3d0', '#ffe9b8', '#e9f5e0'][Math.floor(Math.random() * 4)];
+      }, { demi: DEMI.sol, ombres: true }),
+      new Bande(scene, 'colline', 20, (o) => {
+        o.position.set(hasard(-DEMI.colline, DEMI.colline), -1, 0);
         o.scale.set(hasard(12, 20), hasard(5, 11), hasard(12, 20));
-      }),
-      new Bande(scene, 'touffe', 260, (o) => {
-        o.position.set(hasard(-26, 26), 0, 0);
+      }, { demi: DEMI.colline }),
+      new Bande(scene, 'touffe', 420, (o) => {
+        o.position.set(hasard(-DEMI.sol, DEMI.sol), 0, 0);
         o.scale.setScalar(hasard(0.6, 1.3));
-      }),
-      new Bande(scene, 'fleur', 110, (o) => {
-        o.position.set(hasard(-24, 24), 0, 0);
+      }, { demi: DEMI.sol }),
+      new Bande(scene, 'fleur', 190, (o) => {
+        o.position.set(hasard(-DEMI.sol, DEMI.sol), 0, 0);
         o.scale.setScalar(hasard(0.7, 1.2));
         return ['#ffffff', '#ff9ec4', '#ffe066', '#c9a5ff'][Math.floor(Math.random() * 4)];
-      }),
-      new Bande(scene, 'nuage', 22, (o) => {
-        o.position.set(hasard(-95, 95), hasard(17, 34), 0);
+      }, { demi: DEMI.sol }),
+      new Bande(scene, 'nuage', 28, (o) => {
+        o.position.set(hasard(-DEMI.nuage, DEMI.nuage), hasard(17, 34), 0);
         const e = hasard(1, 2.2);
         o.scale.set(e, e * 0.7, e);
-      }, { vitesse: 0.3, materiau: materiauNuage, zMin: -200, zMax: 20 }),
+      }, { demi: DEMI.nuage, vitesse: 0.3, materiau: materiauNuage, zMin: -200, zMax: 20 }),
     ];
+    const collines = this.bandes[1];
+    collines.hauteurs = Array.from({ length: collines.mesh.count }, (_, i) => collines.mesh.instanceMatrix.array[i * 16 + 5]);
+
     // Montgolfières : elles montent de l'horizon très loin, puis sortent par le haut de l'écran
     const TOILES = ['#ff6b57', '#ffc53d', '#58b7f0', '#ff8fc0', '#8bd45a', '#b48cf2'];
-    this.ballons = new Bande(scene, 'montgolfiere', TOILES.length, (o) => {
-      o.position.set(basCote(8, 75), hasard(37, 47), 0);
+    this.ballons = new Bande(scene, 'montgolfiere', 11, (o) => {
+      o.position.set(hasard(-DEMI.ballon, DEMI.ballon), hasard(37, 47), 0);
       o.rotation.y = hasard(0, 6);
       o.scale.setScalar(hasard(1, 1.5));
       return TOILES[Math.floor(Math.random() * TOILES.length)];
-    }, { vitesse: 0.05, zMin: -150, zMax: -48 });
+    }, { demi: DEMI.ballon, vitesse: 0.05, zMin: -150, zMax: -48 });
     this.bandes.push(this.ballons);
+    this.avancer(0, 0);
   }
 
   textureSol(nom) { return (this.textures[nom] ??= creerTextureSol(nom)); }
@@ -181,7 +183,8 @@ export class Monde {
     this.hemisphere.intensity = a.ciel[2];
     this.soleil.color.set(a.soleil[0]);
     this.soleil.intensity = a.soleil[1];
-    this.soleil.position.set(...a.astre);
+    this.astre = a.astre;
+    this.suivreLumiere();
     this.soleil.shadow.intensity = a.ombre;
     this.cadrerOmbres();
 
@@ -204,12 +207,18 @@ export class Monde {
     this.hemisphere = new THREE.HemisphereLight();
     scene.add(this.hemisphere);
     const soleil = this.soleil = new THREE.DirectionalLight();
-    soleil.target.position.set(0, 0, -24);
     soleil.castShadow = true;
     soleil.shadow.mapSize.set(2048, 2048);
     soleil.shadow.normalBias = 0.06;
     soleil.shadow.radius = 3;
     scene.add(soleil, soleil.target);
+  }
+
+  /** Le soleil accompagne l'oiseau : la zone d'ombres reste centrée sur lui. */
+  suivreLumiere() {
+    const [x, y, z] = this.astre;
+    this.soleil.position.set(this.x + x, y, z);
+    this.soleil.target.position.set(this.x, 0, -24);
   }
 
   /** Ajuste la carte d'ombres à la zone visible (au-delà, l'horizon cache le sol). */
@@ -221,7 +230,7 @@ export class Monde {
     camera.updateMatrixWorld();
     const zone = new THREE.Box3();
     for (const x of [-24, 24]) for (const y of [0, 9]) for (const z of [-62, 8]) {
-      zone.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse));
+      zone.expandByPoint(new THREE.Vector3(this.x + x, y, z).applyMatrix4(camera.matrixWorldInverse));
     }
     Object.assign(camera, {
       left: zone.min.x, right: zone.max.x, bottom: zone.min.y, top: zone.max.y,
@@ -234,15 +243,21 @@ export class Monde {
   animer(dt) {
     const m = this.ballons.mesh.instanceMatrix.array;
     for (let i = 12; i < m.length; i += 16) { // élément 12 = translation en x
-      m[i] += dt * 0.7;
-      if (m[i] > 80) m[i] -= 160;
+      m[i] += dt * 0.7; // `avancer` les replace autour de l'oiseau
     }
     this.ballons.mesh.instanceMatrix.needsUpdate = true;
   }
 
-  avancer(d) {
+  /** Fait défiler le décor de `d` mètres ; le sol et la lumière suivent l'oiseau, arrivé en `x`. */
+  avancer(d, x) {
+    const dx = x - this.x;
+    this.x = x;
     const { offset } = this.sol.material.map;
     offset.y = (offset.y + d / MOTIF.longueur) % 1;
-    for (const b of this.bandes) b.avancer(d);
+    // Le plan se déplace avec l'oiseau, sa texture glisse d'autant en sens inverse : l'herbe reste en place
+    this.sol.position.x = x;
+    offset.x = (x / MOTIF.largeur) % 1;
+    if (this.astre) this.suivreLumiere();
+    for (const b of this.bandes) b.avancer(d, x, dx);
   }
 }

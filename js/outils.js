@@ -76,3 +76,9 @@ export function piece(geometrie, couleur, { pos = [0, 0, 0], rot = [0, 0, 0], ec
 
 /** Fusionne les morceaux : un modèle complet = un seul appel de rendu. */
 export const fusionner = (...morceaux) => mergeGeometries(morceaux.flat(2));
+
+/** Replace `x` dans la fenêtre [centre - demi, centre + demi], comme un papier peint sans fin. */
+export function autour(x, centre, demi) {
+  const l = demi * 2;
+  return centre - demi + ((((x - centre + demi) % l) + l) % l);
+}
