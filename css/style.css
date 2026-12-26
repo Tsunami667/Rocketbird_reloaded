@@ -283,7 +283,13 @@ kbd {
 .top li.actuel { background: var(--jaune); }
 .top li.vide { color: #7d6248; }
 .top li.vide::before { content: none; }
-.top.deux-colonnes { columns: 2; column-gap: 20px; min-height: calc(5 * 1.45em); }
+.top.deux-colonnes {
+  display: grid;
+  grid-template: repeat(5, minmax(1.45em, auto)) / 1fr 1fr;
+  grid-auto-flow: column;
+  column-gap: 20px;
+}
+.top.deux-colonnes li.vide { grid-column: 1 / -1; }
 
 #ecran-fin { width: min(630px, 74vw); flex-direction: row; gap: clamp(16px, 3vw, 32px); }
 .resultat { flex: 1.15; display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 2.4vh, 14px); }
