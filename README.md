@@ -1,6 +1,6 @@
 # RocketBird Reloaded
 
-Jeu 3D pour navigateur inspiré du classique mobile RocketBird : un petit oiseau jaune, une fusée sur le dos et une planète verdoyante remplie d'obstacles. Écrit en HTML, CSS et JavaScript avec [Three.js](https://threejs.org/), chargé depuis un CDN : rien à installer ni à compiler.
+Jeu 3D pour navigateur inspiré du classique mobile RocketBird : un petit oiseau jaune, une fusée sur le dos et une planète verdoyante remplie d'obstacles. Écrit en HTML, CSS et JavaScript avec [Three.js](https://threejs.org/), chargé depuis un CDN, avec la police [Fredoka](https://fonts.google.com/specimen/Fredoka) (Google Fonts) : rien à installer ni à compiler.
 
 ## Modes de jeu
 
@@ -67,7 +67,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=8` (`?v=9`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=9` (`?v=10`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 
@@ -99,6 +99,7 @@ js/sol.js           Texture procédurale du sol
 js/oiseau.js        Oiseau et fusée
 js/modeles.js       Modèles low-poly
 js/particules.js    Flammes, fumée, éclats
+js/vent.js          Lignes de vent liées à la vitesse
 js/pluie.js         Pluie du mode Turbo Rocket
 js/scores.js        Top 10 par mode et préférences enregistrées
 js/interface.js     Compteurs, jauge, écrans, classements

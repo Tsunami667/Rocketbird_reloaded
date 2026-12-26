@@ -10,6 +10,13 @@ function ecrire(element, texte) {
   if (element.textContent !== texte) element.textContent = texte;
 }
 
+/** Vert au-dessus de 75 %, orange dès 45 %, et rouge franc sous le seuil bas. */
+function teinteCarburant(carburant) {
+  if (carburant <= CARBURANT.seuilBas) return 4;
+  const t = Math.min(Math.max((carburant - 45) / 30, 0), 1);
+  return Math.round(28 + t * 80);
+}
+
 /** Boutons radio, un par mode de jeu. */
 function creerChoixModes(conteneur, groupe, choisi, surChoix) {
   conteneur.replaceChildren(...Object.entries(CONFIG).map(([id, { nom }]) => {
@@ -113,16 +120,29 @@ export class Interface {
     $('jauge-niveau').style.transform = `scaleX(${carburant / CARBURANT.max})`;
     const jauge = $('carburant');
     jauge.classList.toggle('bas', carburant <= CARBURANT.seuilBas);
-    jauge.classList.toggle('moyen', carburant > CARBURANT.seuilBas && carburant <= CARBURANT.seuilMoyen);
+    jauge.style.setProperty('--teinte', teinteCarburant(carburant));
     jauge.setAttribute('aria-valuenow', Math.round(carburant));
   }
 
-  message(texte, duree = 3000) {
+  message(texte, duree = 2000) {
     const m = $('message');
     m.textContent = texte;
     m.classList.add('visible');
     clearTimeout(this.minuterie);
-    this.minuterie = setTimeout(() => m.classList.remove('visible'), duree);
+    this.minuterie = setTimeout(() => this.masquerMessage(), duree);
+  }
+
+  masquerMessage() {
+    clearTimeout(this.minuterie);
+    $('message').classList.remove('visible');
+  }
+
+  /** Petit sursaut de la jauge à chaque étoile attrapée. */
+  signalerEtoile() {
+    $('carburant').animate?.(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }],
+      { duration: 260, easing: 'ease-out' },
+    );
   }
 
   afficherFin({ choc, distance, rang, mode }) {

@@ -14,7 +14,11 @@
   <meta name="description" content="RocketBird Reloaded : un petit oiseau, une fusée et une planète pleine d'obstacles.">
   <title>RocketBird Reloaded</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐤</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <!-- Police cartoon ; le jeu reste lisible avec la police du système si elle ne charge pas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=9">
 
   <!-- Three.js est chargé depuis un CDN, sans étape de build.
        Le suffixe ?v=N évite que le navigateur garde d'anciens fichiers :
@@ -24,18 +28,19 @@
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-        "./js/config.js": "./js/config.js?v=8",
-        "./js/controles.js": "./js/controles.js?v=8",
-        "./js/interface.js": "./js/interface.js?v=8",
-        "./js/modeles.js": "./js/modeles.js?v=8",
-        "./js/monde.js": "./js/monde.js?v=8",
-        "./js/oiseau.js": "./js/oiseau.js?v=8",
-        "./js/outils.js": "./js/outils.js?v=8",
-        "./js/pluie.js": "./js/pluie.js?v=8",
-        "./js/scores.js": "./js/scores.js?v=8",
-        "./js/sol.js": "./js/sol.js?v=8",
-        "./js/parcours.js": "./js/parcours.js?v=8",
-        "./js/particules.js": "./js/particules.js?v=8"
+        "./js/config.js": "./js/config.js?v=9",
+        "./js/controles.js": "./js/controles.js?v=9",
+        "./js/interface.js": "./js/interface.js?v=9",
+        "./js/modeles.js": "./js/modeles.js?v=9",
+        "./js/monde.js": "./js/monde.js?v=9",
+        "./js/oiseau.js": "./js/oiseau.js?v=9",
+        "./js/outils.js": "./js/outils.js?v=9",
+        "./js/pluie.js": "./js/pluie.js?v=9",
+        "./js/scores.js": "./js/scores.js?v=9",
+        "./js/vent.js": "./js/vent.js?v=9",
+        "./js/sol.js": "./js/sol.js?v=9",
+        "./js/parcours.js": "./js/parcours.js?v=9",
+        "./js/particules.js": "./js/particules.js?v=9"
       }
     }
   </script>
@@ -51,7 +56,13 @@
     </div>
     <div class="carburant" id="carburant" role="meter" aria-label="Carburant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
       <span class="etiquette">Carburant</span>
-      <div class="jauge"><div id="jauge-niveau"></div></div>
+      <div class="ligne-jauge">
+        <svg class="flamme" viewBox="0 0 32 40" aria-hidden="true">
+          <path class="flamme-dehors" d="M17 2c1 7 12 11 12 23a13 13 0 0 1-26 0c0-6 3-9 6-13 1 3 2 4 4 5 1-5 0-10 4-15z"/>
+          <path class="flamme-dedans" d="M16 20c1 4 6 5 6 10a6 6 0 0 1-12 0c0-4 4-5 6-10z"/>
+        </svg>
+        <div class="jauge"><div id="jauge-niveau"></div></div>
+      </div>
     </div>
     <div class="compteur droite">
       <span class="etiquette" id="record-nom">Record</span>
@@ -120,7 +131,7 @@
       document.getElementById('erreur').textContent = texte;
     }
   </script>
-  <script type="module" src="js/main.js?v=8"
+  <script type="module" src="js/main.js?v=9"
     onerror="afficherErreur('Le jeu n\'a pas pu se charger. Vérifiez la connexion et passez par un serveur local (voir README).')"></script>
 </body>
 </html>

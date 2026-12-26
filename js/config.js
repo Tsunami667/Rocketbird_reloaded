@@ -17,25 +17,25 @@ export const CONFIG = {
   facile: {
     nom: 'Facile',
     baseSpeed: 14, maxSpeed: 32, accelerationRate: 0.6,
-    fuelDrainRate: 2.3, starFuelGain: 9, starSpawnRate: 1.3,
+    fuelDrainRate: 1.6, starFuelGain: 14, starSpawnRate: 0.58,
     obstacleDensity: 0.7, corridorMargin: 1.5, corridorShift: 0.45, riskyStars: 0.2,
   },
   normal: {
     nom: 'Normal',
     baseSpeed: 18, maxSpeed: 44, accelerationRate: 1,
-    fuelDrainRate: 3, starFuelGain: 8, starSpawnRate: 1.15,
+    fuelDrainRate: 2.5, starFuelGain: 13, starSpawnRate: 0.58,
     obstacleDensity: 1, corridorMargin: 1.1, corridorShift: 0.55, riskyStars: 0.4,
   },
   difficile: {
     nom: 'Difficile',
     baseSpeed: 23, maxSpeed: 53, accelerationRate: 1.5,
-    fuelDrainRate: 3.6, starFuelGain: 8, starSpawnRate: 1.1,
+    fuelDrainRate: 3, starFuelGain: 13, starSpawnRate: 0.55,
     obstacleDensity: 1.2, corridorMargin: 0.95, corridorShift: 0.6, riskyStars: 0.5,
   },
   turbo: {
     nom: 'Turbo Rocket',
     baseSpeed: 26, maxSpeed: 60, accelerationRate: 2.4,
-    fuelDrainRate: 4, starFuelGain: 8, starSpawnRate: 1.15,
+    fuelDrainRate: 3.3, starFuelGain: 13, starSpawnRate: 0.58,
     obstacleDensity: 1.35, corridorMargin: 0.85, corridorShift: 0.68, riskyStars: 0.6,
     nuit: true, // ambiance nuit et pluie, fusée à flamme bleue
   },
@@ -61,7 +61,6 @@ export const VOL = {
 export const CARBURANT = {
   max: 100,
   facteurVitesseMax: 2, // la consommation est doublée à la vitesse maximale
-  seuilMoyen: 50,
   seuilBas: 25,
 };
 
@@ -78,6 +77,7 @@ export const PARCOURS = {
   intervalleDepart: 1.4, // secondes entre deux rangées, pour une densité de 1
   intervalleMin: 0.75,
   rayonEtoile: 1.4,
+  rangeesSansEtoileMax: 3, // au-delà, une étoile est garantie
   ecartEtoile: 3.5,      // distance maximale d'une étoile au couloir libre
 };
 

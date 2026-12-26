@@ -1,12 +1,15 @@
 /* ---------- Base ---------- */
 :root {
-  --encre: #4a3423;
+  --encre: #4a2b1d;
   --creme: #fff8e3;
   --jaune: #ffcf33;
   --rouge: #ee4b3a;
   --vert: #57c443;
-  /* Contour sombre : textes blancs lisibles même devant un nuage */
-  --contour: 0 0 3px #2b5675, 0 0 3px #2b5675, 0 0 4px #2b5675, 0 2px 0 #2b5675;
+  /* Contour marron chaud : textes blancs lisibles devant le ciel comme devant un nuage */
+  --contour:
+    1.5px 0 0 #4a2b1d, -1.5px 0 0 #4a2b1d, 0 1.5px 0 #4a2b1d, 0 -1.5px 0 #4a2b1d,
+    1px 1px 0 #4a2b1d, -1px 1px 0 #4a2b1d, 1px -1px 0 #4a2b1d, -1px -1px 0 #4a2b1d,
+    0 3px 0 rgb(74 43 29 / .55);
   /* Marges tenant compte de l'encoche des iPhone en paysage */
   --bord-g: max(20px, env(safe-area-inset-left));
   --bord-d: max(20px, env(safe-area-inset-right));
@@ -21,7 +24,8 @@ html, body {
   overflow: hidden;
   background: #4fb4f0;
   color: var(--encre);
-  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, "Trebuchet MS", system-ui, sans-serif;
+  font-family: Fredoka, ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, "Trebuchet MS", system-ui, sans-serif;
+  font-weight: 500;
   /* Bloque défilement, zoom et sélection pendant le glissement du doigt */
   touch-action: none;
   overscroll-behavior: none;
@@ -51,28 +55,32 @@ html, body {
 .compteur { color: #fff; text-shadow: var(--contour); line-height: 1.1; }
 .compteur.droite { text-align: right; }
 .compteur strong { display: block; font-size: clamp(24px, 7vh, 40px); font-variant-numeric: tabular-nums; }
-.etiquette { font-size: 14px; font-weight: 700; }
+.etiquette { font-size: 16px; font-weight: 600; letter-spacing: .01em; }
 
 .carburant { text-align: center; color: #fff; text-shadow: var(--contour); }
+.ligne-jauge { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.flamme { flex: none; width: 26px; height: 33px; overflow: visible; }
+.flamme-dehors { fill: hsl(var(--teinte, 108) 85% 55%); stroke: var(--encre); stroke-width: 3; stroke-linejoin: round; transition: fill .3s; }
+.flamme-dedans { fill: #fff3c4; }
 .jauge {
-  height: 24px;
-  margin-top: 4px;
+  flex: 1;
+  height: 25px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--encre);
   border: 3px solid var(--creme);
 }
 #jauge-niveau {
   height: 100%;
-  border-radius: 5px;
-  background: var(--vert);
+  border-radius: 6px;
+  /* --teinte est calculée dans interface.js : vert, orange puis rouge */
+  background: linear-gradient(hsl(var(--teinte, 108) 75% 62%) 45%, hsl(var(--teinte, 108) 70% 48%) 45%);
   transform-origin: left;
-  transition: background-color .3s;
 }
-.carburant.moyen #jauge-niveau { background: #ffb02e; }
-.carburant.bas #jauge-niveau { background: var(--rouge); }
-.carburant.bas .jauge { animation: alerte .5s infinite alternate; }
-@keyframes alerte { to { border-color: var(--rouge); } }
+.carburant.bas .jauge { animation: alerte .45s infinite alternate ease-in-out; }
+.carburant.bas .flamme { animation: alerte-flamme .45s infinite alternate ease-in-out; }
+@keyframes alerte { to { border-color: #ff5a45; box-shadow: 0 0 0 4px rgb(255 90 69 / .5); } }
+@keyframes alerte-flamme { to { transform: scale(1.2); } }
 
 #message {
   position: absolute;
@@ -81,10 +89,11 @@ html, body {
   transform: translateX(-50%);
   width: max-content;
   max-width: 86vw;
-  padding: 8px 18px;
-  border-radius: 18px;
-  background: var(--creme);
-  font-weight: 700;
+  padding: 5px 16px;
+  border-radius: 16px;
+  background: rgb(255 248 227 / .62);
+  font-size: 15px;
+  font-weight: 600;
   text-align: center;
   pointer-events: none;
   opacity: 0;
@@ -122,7 +131,7 @@ h1 { font-size: clamp(25px, 3.9vw, 38px); }
 h1 span { color: #3a9b2f; }
 h2 { font-size: clamp(26px, 4vw, 42px); }
 h3 { font-size: 16px; margin-bottom: 4px; }
-.distance-finale { font-size: clamp(32px, 11vh, 60px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.distance-finale { font-size: clamp(32px, 11vh, 60px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .rang { font-weight: 700; }
 .aide { font-size: 14px; color: #7d6248; }
 .aide:empty { display: none; }
@@ -151,7 +160,7 @@ kbd {
   border-radius: 14px;
   background: #fff;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   text-align: center;
 }
@@ -175,7 +184,7 @@ kbd {
   color: var(--encre);
   font-family: inherit;
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
@@ -232,4 +241,4 @@ kbd {
 @keyframes pivoter { 0%, 25% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
 /* La même requête est utilisée dans main.js pour mettre le jeu en pause */
 @media (orientation: portrait) and (pointer: coarse) { #ecran-rotation { display: flex; } }
-@media (prefers-reduced-motion: reduce) { .telephone, .carburant.bas .jauge { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .telephone, .carburant.bas .jauge, .carburant.bas .flamme { animation: none; } }

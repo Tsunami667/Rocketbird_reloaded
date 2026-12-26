@@ -9,7 +9,7 @@ const boule = (r, detail = 2) => new THREE.IcosahedronGeometry(r, detail);
 /** Volume arrondi : feuillages, nuages, collines. */
 const rond = (r, couleur, options = {}, detail) => piece(boule(r, detail), couleur, { ...options, lisse: true });
 
-const BOIS = '#9a6238', CREME = '#fff3d6', ROUGE = '#e2513f', NOIR = '#4a3a3a';
+const BOIS = '#9a6238', BOIS_FONCE = '#6e4023', CREME = '#fff3d6', ROUGE = '#e2513f', NOIR = '#4a3a3a';
 
 const arbreRond = () => fusionner(
   piece(cyl(0.28, 0.42, 2), BOIS, { pos: [0, 1, 0] }),
@@ -46,12 +46,12 @@ const moulin = () => fusionner(
 );
 
 function ailesMoulin() {
-  const morceaux = [piece(cyl(0.3, 0.3, 0.7), BOIS, { rot: [Math.PI / 2, 0, 0] })];
+  const morceaux = [piece(cyl(0.3, 0.3, 0.7), BOIS_FONCE, { rot: [Math.PI / 2, 0, 0] })];
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2;
     const vers = (r, dec) => [-Math.sin(a) * r + Math.cos(a) * dec, Math.cos(a) * r + Math.sin(a) * dec, 0.2];
-    morceaux.push(piece(boite(0.16, 3.1, 0.12), BOIS, { pos: vers(1.55, 0), rot: [0, 0, a] }));
-    morceaux.push(piece(boite(0.7, 2.2, 0.06), '#ffffff', { pos: vers(1.9, 0.4), rot: [0, 0, a] }));
+    morceaux.push(piece(boite(0.16, 3.1, 0.12), BOIS_FONCE, { pos: vers(1.55, 0), rot: [0, 0, a] }));
+    morceaux.push(piece(boite(0.7, 2.2, 0.06), '#ecd3a0', { pos: vers(1.9, 0.4), rot: [0, 0, a] }));
   }
   return fusionner(morceaux);
 }

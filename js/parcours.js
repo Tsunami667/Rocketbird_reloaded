@@ -119,10 +119,10 @@ export class Parcours {
    * s'écartent du couloir libre : elles récompensent un détour au lieu de tracer la route.
    */
   poserEtoiles(z, ecart, ancien, nouveau, obstacles) {
-    // Jamais plus d'un intervalle vide de suite : une panne sèche ne doit pas venir du hasard
+    // Le nombre d'intervalles vides est borné : une panne sèche ne doit pas venir du hasard
     const chance = this.mode.starSpawnRate / 2; // deux tirages indépendants
     let nombre = (Math.random() < chance) + (Math.random() < chance);
-    if (!nombre && this.sansEtoile++ < 1) return;
+    if (!nombre && this.sansEtoile++ < PARCOURS.rangeesSansEtoileMax) return;
     this.sansEtoile = 0;
     nombre = Math.max(nombre, 1);
     let cote = Math.random() < 0.5 ? -1 : 1;
@@ -167,6 +167,7 @@ export class Parcours {
       if (o.ailes) o.ailes.rotation.z -= dt * 1.9;
       if (o.etoile) {
         o.mesh.rotation.y = this.temps * 3 + o.phase;
+        o.mesh.scale.setScalar(1.05 + Math.sin(this.temps * 6 + o.phase) * 0.12);
         p.y = etoileHauteur('etoile') + Math.sin(this.temps * 3 + o.phase) * 0.15;
       }
 

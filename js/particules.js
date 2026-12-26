@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { courber, hasard } from './outils.js';
 
-const MAX = 200;
+const MAX = 260;
 const repere = new THREE.Object3D();
 const teinte = new THREE.Color();
 
