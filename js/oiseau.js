@@ -1,0 +1,179 @@
+// Le héros : un oiseau jaune tout rond et sa fusée rouge.
+import * as THREE from 'three';
+import { VOL } from './config.js';
+import { amortir, borner, courber, hasard, materiauToon } from './outils.js';
+
+const sphere = new THREE.SphereGeometry(1, 24, 18);
+
+export class Oiseau {
+  constructor(scene, particules) {
+    this.particules = particules;
+    this.groupe = new THREE.Group();   // position dans le monde
+    this.corps = new THREE.Group();    // inclinaisons et animations
+    this.groupe.add(this.corps);
+    scene.add(this.groupe);
+    this.construire();
+    this.construireFusee();
+    this.groupe.traverse((o) => { o.frustumCulled = false; });
+
+    this.ombre = new THREE.Mesh(
+      new THREE.CircleGeometry(0.8, 20).rotateX(-Math.PI / 2),
+      courber(new THREE.MeshBasicMaterial({ color: '#1f5a1c', transparent: true, opacity: 0.35, depthWrite: false })),
+    );
+    this.ombre.position.y = 0.07;
+    scene.add(this.ombre);
+
+    this.temps = 0;
+    this.reserveParticules = 0;
+    this.reinitialiser();
+    this.corps.rotation.y = 2.5;
+  }
+
+  ajouter(parent, geometrie, couleur, pos, ech = [1, 1, 1], rot = [0, 0, 0]) {
+    const m = new THREE.Mesh(geometrie, materiauToon({ color: couleur }));
+    m.position.set(...pos); m.scale.set(...ech); m.rotation.set(...rot);
+    parent.add(m);
+    return m;
+  }
+
+  /** Corps ; l'avant de l'oiseau est orienté vers -z. */
+  construire() {
+    const c = this.corps, JAUNE = '#ffd02e', ORANGE = '#ff8a1f';
+    this.ajouter(c, sphere, JAUNE, [0, 0, 0], [0.8, 0.76, 0.8]);
+    this.ajouter(c, sphere, '#fff0b0', [0, -0.17, -0.16], [0.63, 0.57, 0.68]);
+    // Bec en deux parties
+    this.ajouter(c, new THREE.ConeGeometry(0.21, 0.46, 12), ORANGE, [0, 0.05, -0.96], [1.15, 1, 0.75], [-Math.PI / 2, 0, 0]);
+    this.ajouter(c, new THREE.ConeGeometry(0.15, 0.3, 12), '#e86d10', [0, -0.08, -0.88], [1.1, 1, 0.6], [-Math.PI / 2 - 0.15, 0, 0]);
+    for (const s of [-1, 1]) {
+      this.ajouter(c, sphere, '#ffffff', [s * 0.36, 0.25, -0.6], [0.2, 0.23, 0.15], [0, s * -0.5, 0]);
+      this.ajouter(c, sphere, '#2b2230', [s * 0.39, 0.25, -0.71], [0.11, 0.14, 0.08], [0, s * -0.5, 0]);
+      this.ajouter(c, sphere, '#ffffff', [s * 0.36, 0.31, -0.78], [0.04, 0.04, 0.03]);
+      this.ajouter(c, sphere, '#ff9d7a', [s * 0.57, 0, -0.53], [0.12, 0.08, 0.07], [0, s * -0.8, 0]);
+      this.ajouter(c, sphere, ORANGE, [s * 0.27, -0.74, 0.12], [0.13, 0.08, 0.2]);
+    }
+    // Queue et houppette
+    for (const a of [-0.45, 0, 0.45]) {
+      this.ajouter(c, sphere, '#f5b81c', [a * 0.55, -0.02, 0.88], [0.13, 0.08, 0.32], [0.35, a, 0]);
+      this.ajouter(c, new THREE.ConeGeometry(0.08, 0.32, 6), JAUNE, [a * 0.25, 0.84, -0.32], [1, 1, 1], [-0.3, 0, -a]);
+    }
+    // Ailes : le pivot est à l'épaule pour un battement naturel
+    this.ailes = [-1, 1].map((cote) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(cote * 0.7, 0.08, 0);
+      c.add(pivot);
+      this.ajouter(pivot, sphere, '#f7b51b', [cote * 0.36, 0, 0.06], [0.45, 0.09, 0.3], [0, cote * -0.25, 0]);
+      return { pivot, cote };
+    });
+  }
+
+  construireFusee() {
+    const f = new THREE.Group();
+    f.position.set(0, 0.78, 0.5);
+    f.rotation.x = 0.6; // nez relevé : la fusée et sa flamme restent visibles de derrière
+    this.corps.add(f);
+    const couche = [Math.PI / 2, 0, 0], ROUGE = '#ea3f33';
+    this.ajouter(f, new THREE.CylinderGeometry(0.27, 0.27, 0.95, 16), ROUGE, [0, 0, 0], [1, 1, 1], couche);
+    this.ajouter(f, new THREE.CylinderGeometry(0.28, 0.28, 0.16, 16), '#ffffff', [0, 0, -0.22], [1, 1, 1], couche);
+    this.ajouter(f, new THREE.ConeGeometry(0.27, 0.45, 16), '#ffffff', [0, 0, -0.7], [1, 1, 1], [-Math.PI / 2, 0, 0]);
+    this.ajouter(f, new THREE.CylinderGeometry(0.17, 0.25, 0.2, 16), '#6b7280', [0, 0, 0.56], [1, 1, 1], [-Math.PI / 2, 0, 0]);
+    for (const a of [0, 2.1, -2.1]) {
+      this.ajouter(f, new THREE.BoxGeometry(0.06, 0.3, 0.36), '#ffc531',
+        [-Math.sin(a) * 0.38, Math.cos(a) * 0.38, 0.34], [1, 1, 1], [0, 0, a]);
+    }
+    // Sangle autour du ventre
+    this.ajouter(this.corps, new THREE.TorusGeometry(0.79, 0.045, 8, 32), '#8a5232', [0, 0, 0.1], [1, 0.97, 1]);
+
+    const flamme = (couleur, r, h) => {
+      const m = new THREE.Mesh(
+        new THREE.ConeGeometry(r, h, 10).rotateX(Math.PI / 2).translate(0, 0, h / 2),
+        courber(new THREE.MeshBasicMaterial({ color: couleur })),
+      );
+      m.position.z = 0.64;
+      f.add(m);
+      return m;
+    };
+    this.flammes = [flamme('#ff7a1a', 0.21, 0.8), flamme('#ffe36b', 0.12, 0.56)];
+  }
+
+  get x() { return this.groupe.position.x; }
+
+  reinitialiser() {
+    this.cibleX = 0;
+    this.vitesseChute = 0;
+    this.groupe.position.set(0, VOL.altitude, 0);
+    this.corps.rotation.set(0, this.corps.rotation.y, 0);
+    for (const f of this.flammes) f.visible = true;
+  }
+
+  animer(dt, battement, poussee, vitesseMonde) {
+    this.temps += dt;
+    this.phase = (this.phase || 0) + dt * battement;
+    for (const { pivot, cote } of this.ailes) pivot.rotation.z = cote * (0.15 + Math.sin(this.phase) * 0.6);
+    this.flammes.forEach((f, i) => f.scale.set(1, 1, poussee * hasard(0.7, 1.15) * (i ? 0.9 : 1)));
+    this.ombre.position.x = this.x + 0.2;
+    const hauteur = this.groupe.position.y;
+    this.ombre.scale.setScalar(borner(1.25 - hauteur * 0.15, 0.5, 1.2));
+    if (poussee > 0) this.emettreTrainee(dt, poussee, vitesseMonde);
+  }
+
+  /** Flammes et fumée, avec un débit indépendant du nombre d'images par seconde. */
+  emettreTrainee(dt, poussee, vitesseMonde) {
+    this.reserveParticules += dt * 65 * poussee;
+    this.corps.updateWorldMatrix(true, true);
+    const tuyere = this.flammes[0].localToWorld(new THREE.Vector3(0, 0, 0.25));
+    const direction = this.flammes[0].getWorldDirection(new THREE.Vector3());
+    while (this.reserveParticules > 1) {
+      this.reserveParticules--;
+      const fumee = Math.random() < 0.3;
+      const v = direction.clone().multiplyScalar(fumee ? 3 : 5);
+      v.x += hasard(-0.7, 0.7);
+      v.y += hasard(-0.4, 0.4) + (fumee ? 1 : 0);
+      v.z += vitesseMonde * 0.12;
+      this.particules.emettre(tuyere, v, fumee
+        ? { de: '#ffffff', vers: '#d5dde4', taille: hasard(0.06, 0.11), duree: hasard(0.35, 0.6), croissance: 1.2 }
+        : { de: '#ffdf4d', vers: '#ff4a1c', taille: hasard(0.06, 0.12), duree: hasard(0.15, 0.32) });
+    }
+  }
+
+  /** Vol stationnaire de l'écran d'accueil, de trois quarts face. */
+  planer(dt) {
+    this.groupe.position.y = VOL.altitude + Math.sin(this.temps * 2) * 0.14;
+    this.corps.rotation.y = amortir(this.corps.rotation.y, 2.5 + Math.sin(this.temps * 0.7) * 0.35, 3, dt);
+    this.animer(dt, 16, 0.6, 0);
+  }
+
+  /** Pilotage : `axe` (-1 à 1) règle une vitesse, `glisse` un déplacement direct. */
+  voler(dt, axe, glisse, limite, vitesseMonde) {
+    this.cibleX = borner(this.cibleX + axe * VOL.vitesseLaterale * dt + glisse, -limite, limite);
+    const p = this.groupe.position, avant = p.x;
+    p.x = amortir(p.x, this.cibleX, VOL.reactivite, dt);
+    p.y = VOL.altitude + Math.sin(this.temps * 3) * 0.1;
+    const vx = dt > 0 ? (p.x - avant) / dt : 0;
+    const penche = borner(vx / VOL.vitesseLaterale, -1.3, 1.3);
+    const r = this.corps.rotation;
+    r.z = amortir(r.z, -penche * 0.55, 10, dt);
+    r.y = amortir(r.y, -penche * 0.3, 8, dt);
+    r.x = amortir(r.x, -0.06, 8, dt);
+    this.animer(dt, 20, 1, vitesseMonde);
+  }
+
+  /** Fin de partie : culbute après un choc, ou piqué en cas de panne sèche. */
+  debuterChute(choc) {
+    this.vitesseChute = choc ? 6 : 1;
+    this.tournoiement = choc ? 9 : 1.2;
+    for (const f of this.flammes) f.visible = false;
+  }
+
+  tomber(dt) {
+    const p = this.groupe.position;
+    this.vitesseChute -= 20 * dt;
+    p.y += this.vitesseChute * dt;
+    if (p.y < 0.75) { // rebond amorti sur l'herbe
+      p.y = 0.75;
+      this.vitesseChute = Math.abs(this.vitesseChute) > 2 ? -this.vitesseChute * 0.4 : 0;
+      this.tournoiement *= 0.5;
+    }
+    this.corps.rotation.x -= this.tournoiement * dt;
+    this.animer(dt, 26, 0, 0);
+  }
+}

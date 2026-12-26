@@ -1,0 +1,46 @@
+// Tous les réglages du jeu sont réunis ici pour faciliter l'équilibrage.
+// Repère : l'oiseau reste en z = 0 et regarde vers -z ; c'est le monde qui défile vers +z.
+
+export const MONDE = {
+  courbure: 0.0023,     // force de l'effet « petite planète »
+  zApparition: -150,    // les objets naissent ici, cachés sous l'horizon
+  zDisparition: 14,     // et sont recyclés ici, derrière la caméra
+  demiLargeur: 8.5,     // limite latérale de l'oiseau
+};
+
+export const VOL = {
+  altitude: 1.7,
+  vitesseDepart: 18,    // unités (= mètres) par seconde
+  vitesseMax: 46,
+  tempsAcceleration: 70, // plus c'est grand, plus l'accélération est douce
+  vitesseLaterale: 13,
+  reactivite: 11,       // rapidité avec laquelle l'oiseau rejoint sa cible
+  rayon: 0.5,           // rayon de collision, un peu plus petit que le visuel
+};
+
+export const CARBURANT = {
+  max: 100,
+  consoDepart: 5,       // unités par seconde au début…
+  consoMax: 11,         // …et à la vitesse maximale
+  parEtoile: 6,
+  seuilMoyen: 50,
+  seuilBas: 25,
+};
+
+export const SCORE = { parEtoile: 10, cleStockage: 'rocketbird.record' };
+
+export const PARCOURS = {
+  premiereRangee: -55,
+  intervalleDepart: 1.4, // secondes entre deux rangées d'obstacles
+  intervalleMin: 0.75,
+  margeCouloir: 1.1,     // espace libre garanti de chaque côté de l'oiseau
+  rayonEtoile: 1.4,
+};
+
+export const CONTROLES = {
+  gyroZoneMorte: 2.5,    // degrés ignorés autour de l'horizontale
+  gyroAngleMax: 24,      // degrés pour braquer à fond
+  gyroLissage: 12,
+  clavierLissage: 14,
+  glisseLargeur: 0.45,   // fraction d'écran à parcourir pour traverser la piste
+};

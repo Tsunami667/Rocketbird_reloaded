@@ -1,0 +1,139 @@
+// Modèles low-poly du décor. L'origine de chacun est au sol, au centre.
+import * as THREE from 'three';
+import { fusionner, ombre, piece } from './outils.js';
+
+const boite = (l, h, p) => new THREE.BoxGeometry(l, h, p);
+const cyl = (haut, bas, h, cotes = 7) => new THREE.CylinderGeometry(haut, bas, h, cotes);
+const boule = (r, detail = 1) => new THREE.IcosahedronGeometry(r, detail);
+
+const BOIS = '#9a6238', CREME = '#fff3d6', ROUGE = '#e2513f', NOIR = '#4a3a3a';
+
+const arbreRond = () => fusionner(
+  ombre(1.8),
+  piece(cyl(0.28, 0.42, 2), BOIS, { pos: [0, 1, 0] }),
+  piece(boule(1.5), '#43b04a', { pos: [0, 2.7, 0] }),
+  piece(boule(1), '#5cc653', { pos: [0.5, 3.8, 0.1] }),
+  piece(boule(0.22), ROUGE, { pos: [-0.8, 2.7, 1.2] }),
+  piece(boule(0.22), ROUGE, { pos: [0.7, 2.3, 1.25] }),
+  piece(boule(0.22), ROUGE, { pos: [0.3, 3.5, 1.05] }),
+);
+
+const sapin = () => fusionner(
+  ombre(1.6),
+  piece(cyl(0.25, 0.35, 1), BOIS, { pos: [0, 0.5, 0] }),
+  piece(new THREE.ConeGeometry(1.6, 2, 8), '#2f9355', { pos: [0, 1.8, 0] }),
+  piece(new THREE.ConeGeometry(1.25, 1.8, 8), '#38a45c', { pos: [0, 3, 0] }),
+  piece(new THREE.ConeGeometry(0.85, 1.6, 8), '#49b765', { pos: [0, 4.1, 0] }),
+);
+
+function cloture() {
+  const morceaux = [ombre(2.9, 0.5, 0.2, -0.2)];
+  for (const y of [0.8, 1.6]) morceaux.push(piece(boite(5.4, 0.26, 0.14), CREME, { pos: [0, y, 0] }));
+  for (let i = -2; i <= 2; i++) {
+    morceaux.push(piece(boite(0.4, 2.1, 0.24), '#ffffff', { pos: [i * 1.25, 1.05, 0.05] }));
+    morceaux.push(piece(new THREE.ConeGeometry(0.29, 0.35, 4), '#ffffff', { pos: [i * 1.25, 2.27, 0.05], rot: [0, Math.PI / 4, 0] }));
+  }
+  return fusionner(morceaux);
+}
+
+const moulin = () => fusionner(
+  ombre(2.2),
+  piece(cyl(1.05, 1.6, 6, 8), CREME, { pos: [0, 3, 0] }),
+  piece(cyl(1.5, 1.68, 0.8, 8), '#b9a58c', { pos: [0, 0.4, 0] }),
+  piece(new THREE.ConeGeometry(1.5, 1.6, 8), ROUGE, { pos: [0, 6.8, 0] }),
+  piece(boite(0.9, 1.6, 0.3), BOIS, { pos: [0, 0.8, 1.5] }),
+  piece(boite(0.6, 0.7, 0.3), '#7cc7ea', { pos: [0, 3.7, 1.18] }),
+);
+
+function ailesMoulin() {
+  const morceaux = [piece(cyl(0.3, 0.3, 0.7), BOIS, { rot: [Math.PI / 2, 0, 0] })];
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2;
+    const vers = (r, dec) => [-Math.sin(a) * r + Math.cos(a) * dec, Math.cos(a) * r + Math.sin(a) * dec, 0.2];
+    morceaux.push(piece(boite(0.16, 3.1, 0.12), BOIS, { pos: vers(1.55, 0), rot: [0, 0, a] }));
+    morceaux.push(piece(boite(0.7, 2.2, 0.06), '#ffffff', { pos: vers(1.9, 0.4), rot: [0, 0, a] }));
+  }
+  return fusionner(morceaux);
+}
+
+function ferme() {
+  // Pignon triangulaire extrudé qui sert de comble
+  const profil = new THREE.Shape([[-2.3, 0], [2.3, 0], [0, 1.7]].map((p) => new THREE.Vector2(...p)));
+  const comble = new THREE.ExtrudeGeometry(profil, { depth: 3.6, bevelEnabled: false });
+  const pente = Math.atan2(1.7, 2.3);
+  return fusionner(
+    ombre(3.4, 2.5, 0.7, -0.5),
+    piece(boite(4.6, 2.6, 3.6), ROUGE, { pos: [0, 1.3, 0] }),
+    piece(comble, ROUGE, { pos: [0, 2.6, -1.8] }),
+    piece(boite(3.2, 0.24, 4.2), '#7b5a4a', { pos: [-1.3, 3.55, 0], rot: [0, 0, pente] }),
+    piece(boite(3.2, 0.24, 4.2), '#7b5a4a', { pos: [1.3, 3.55, 0], rot: [0, 0, -pente] }),
+    // Porte blanche avec croisillons
+    piece(boite(1.8, 1.9, 0.12), CREME, { pos: [0, 0.95, 1.82] }),
+    piece(boite(1.5, 1.6, 0.12), '#c43f30', { pos: [0, 0.9, 1.86] }),
+    piece(boite(0.16, 2.1, 0.12), CREME, { pos: [0, 0.9, 1.9], rot: [0, 0, 0.75] }),
+    piece(boite(0.16, 2.1, 0.12), CREME, { pos: [0, 0.9, 1.9], rot: [0, 0, -0.75] }),
+    piece(boite(0.8, 0.7, 0.12), CREME, { pos: [0, 3, 1.84] }),
+  );
+}
+
+function vache() {
+  const pattes = [[-0.85, 0.35], [-0.85, -0.35], [0.75, 0.35], [0.75, -0.35]]
+    .map(([x, z]) => piece(boite(0.28, 0.9, 0.28), '#ffffff', { pos: [x, 0.45, z] }));
+  return fusionner(
+    ombre(1.7, 0.9, 0.2, -0.2), pattes,
+    piece(boite(2.3, 1.25, 1.15), '#ffffff', { pos: [0, 1.4, 0] }),
+    piece(boite(0.75, 0.7, 0.08), NOIR, { pos: [-0.4, 1.6, 0.57] }),
+    piece(boite(0.5, 0.5, 0.08), NOIR, { pos: [0.6, 1.25, 0.57] }),
+    piece(boite(0.8, 0.08, 0.7), NOIR, { pos: [0.2, 2.02, 0] }),
+    // Tête tournée vers le joueur
+    piece(boite(0.8, 0.8, 0.8), '#ffffff', { pos: [1.35, 2, 0.35] }),
+    piece(boite(0.7, 0.36, 0.3), '#ffb3b0', { pos: [1.35, 1.78, 0.82] }),
+    piece(boite(0.13, 0.18, 0.06), NOIR, { pos: [1.13, 2.14, 0.77] }),
+    piece(boite(0.13, 0.18, 0.06), NOIR, { pos: [1.57, 2.14, 0.77] }),
+    piece(boite(0.4, 0.18, 0.12), NOIR, { pos: [0.83, 2.25, 0.35] }),
+    piece(boite(0.4, 0.18, 0.12), NOIR, { pos: [1.87, 2.25, 0.35] }),
+    piece(new THREE.ConeGeometry(0.1, 0.3, 5), '#e8d49a', { pos: [1.1, 2.52, 0.35] }),
+    piece(new THREE.ConeGeometry(0.1, 0.3, 5), '#e8d49a', { pos: [1.6, 2.52, 0.35] }),
+  );
+}
+
+/** Géométries partagées par toutes les copies d'un même modèle. */
+export const MODELES = {
+  arbreRond: arbreRond(),
+  sapin: sapin(),
+  cloture: cloture(),
+  moulin: moulin(),
+  ailesMoulin: ailesMoulin(),
+  ferme: ferme(),
+  vache: vache(),
+
+  // Éléments purement décoratifs
+  colline: fusionner(piece(boule(1, 2), '#6cc84c')),
+  buisson: fusionner(
+    ombre(1.1),
+    piece(boule(0.8), '#48b04b', { pos: [0, 0.5, 0] }),
+    piece(boule(0.55), '#5fc556', { pos: [0.7, 0.35, 0.1] }),
+  ),
+  fleur: fusionner(
+    piece(boite(0.05, 0.4, 0.05), '#3b9a3b', { pos: [0, 0.2, 0] }),
+    piece(cyl(0.2, 0.1, 0.12, 6), '#ffffff', { pos: [0, 0.44, 0] }),
+    piece(boule(0.09, 0), '#ffc93c', { pos: [0, 0.53, 0] }),
+  ),
+  nuage: fusionner(
+    piece(boule(2), '#ffffff'),
+    piece(boule(1.5), '#ffffff', { pos: [2.1, -0.3, 0.2] }),
+    piece(boule(1.35), '#ffffff', { pos: [-2.1, -0.4, 0] }),
+    piece(boule(0.9), '#ffffff', { pos: [3.6, -0.7, 0] }),
+  ),
+};
+
+/** Étoile dorée à cinq branches. */
+export const geometrieEtoile = (() => {
+  const points = Array.from({ length: 10 }, (_, i) => {
+    const r = i % 2 ? 0.34 : 0.7, a = Math.PI / 2 + i * Math.PI / 5;
+    return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r);
+  });
+  return new THREE.ExtrudeGeometry(new THREE.Shape(points), {
+    depth: 0.14, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.07, bevelSegments: 1,
+  }).translate(0, 0, -0.07);
+})();

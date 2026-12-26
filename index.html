@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4fb4f0">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="RocketBird Reloaded : un petit oiseau, une fusée et une planète pleine d'obstacles.">
+  <title>RocketBird Reloaded</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐤</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Three.js est chargé depuis un CDN, sans étape de build -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-etat="accueil">
+  <canvas id="scene" aria-label="Vue du jeu"></canvas>
+
+  <!-- Interface en jeu -->
+  <div id="hud">
+    <div class="compteur">
+      <span class="etiquette">Score</span>
+      <strong id="score">0</strong>
+      <span class="detail"><span id="distance">0</span> m</span>
+    </div>
+    <div class="carburant" id="carburant" role="meter" aria-label="Carburant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+      <span class="etiquette">Carburant</span>
+      <div class="jauge"><div id="jauge-niveau"></div></div>
+    </div>
+    <div class="compteur droite">
+      <span class="etiquette">Record</span>
+      <strong id="record">0</strong>
+    </div>
+  </div>
+
+  <div id="message" role="status"></div>
+
+  <!-- Écran d'accueil -->
+  <section id="ecran-accueil" class="ecran">
+    <h1>RocketBird<span>Reloaded</span></h1>
+    <p>Évitez les obstacles et attrapez les étoiles pour garder du carburant.</p>
+    <button id="btn-jouer" class="bouton" disabled>Chargement…</button>
+    <p class="aide">Inclinez le téléphone, glissez le doigt,<br>ou utilisez <kbd>←</kbd> <kbd>→</kbd> / <kbd>Q</kbd> <kbd>D</kbd>.</p>
+    <p class="aide" id="record-accueil"></p>
+  </section>
+
+  <!-- Écran de fin de partie -->
+  <section id="ecran-fin" class="ecran">
+    <h2>Game Over</h2>
+    <p id="fin-cause"></p>
+    <p class="score-final" id="fin-score">0</p>
+    <p class="aide" id="fin-detail"></p>
+    <button id="btn-rejouer" class="bouton">Rejouer</button>
+  </section>
+
+  <!-- Affiché uniquement sur mobile tenu verticalement -->
+  <div id="ecran-rotation">
+    <div class="telephone"></div>
+    <p>Tournez votre téléphone en mode paysage</p>
+    <p class="aide">Si l'écran ne pivote pas, désactivez le verrouillage de l'orientation.</p>
+  </div>
+
+  <script>
+    // Appelé si un module (ou le CDN) ne se charge pas, ou si WebGL est absent.
+    function afficherErreur(texte) {
+      var bouton = document.getElementById('btn-jouer');
+      bouton.disabled = true;
+      bouton.textContent = 'Indisponible';
+      document.getElementById('record-accueil').textContent = texte;
+    }
+  </script>
+  <script type="module" src="js/main.js"
+    onerror="afficherErreur('Le jeu n\'a pas pu se charger. Vérifiez la connexion et passez par un serveur local (voir README).')"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+# RocketBird Reloaded
+
+Jeu 3D pour navigateur inspiré du classique mobile RocketBird : un petit oiseau jaune, une fusée sur le dos et une planète verdoyante remplie d'obstacles. Écrit en HTML, CSS et JavaScript avec [Three.js](https://threejs.org/), chargé depuis un CDN : rien à installer ni à compiler.
+
+## Règles
+
+- L'oiseau avance tout seul, de plus en plus vite.
+- Chaque étoile rend du carburant et rapporte 10 points ; chaque mètre rapporte 1 point.
+- La partie s'arrête au premier obstacle touché ou quand la jauge est vide.
+- Le meilleur score est conservé dans le navigateur (`localStorage`).
+
+## Contrôles
+
+Les trois modes fonctionnent en même temps.
+
+| Mode | Utilisation |
+| --- | --- |
+| Gyroscope | Téléphone en paysage, inclinez-le à gauche ou à droite comme un volant |
+| Tactile | Glissez le doigt à gauche ou à droite (la souris fonctionne aussi) |
+| Clavier | `←` / `→`, ou `Q` / `D` (`A` / `D` sur un clavier QWERTY) |
+
+## Lancer le jeu en local
+
+Les modules JavaScript ne se chargent pas en double-cliquant sur `index.html` : il faut un petit serveur local, et une connexion internet pour le CDN.
+
+```bash
+# Avec Python
+python3 -m http.server 8000
+
+# Ou avec Node.js
+npx serve -l 8000
+```
+
+Ouvrez ensuite <http://localhost:8000>.
+
+## Déployer en HTTPS (nécessaire pour le gyroscope)
+
+Les navigateurs mobiles n'autorisent le gyroscope que sur une page **HTTPS**. Si vous ouvrez `http://192.168.x.x:8000` sur votre téléphone, le jeu marche, mais seulement au doigt.
+
+### GitHub Pages
+
+1. Poussez le projet sur GitHub.
+2. Dans le dépôt : **Settings → Pages**.
+3. Sous **Build and deployment**, choisissez **Deploy from a branch**, puis votre branche et le dossier `/ (root)`.
+4. Après une minute environ, le jeu est en ligne sur `https://<utilisateur>.github.io/<depot>/`.
+
+Avec un compte GitHub gratuit, le dépôt doit être public.
+
+### Vercel
+
+Importez le dépôt sur [vercel.com/new](https://vercel.com/new) avec le préréglage **Other**, sans commande de build. Ou en ligne de commande :
+
+```bash
+npx vercel --prod
+```
+
+## Jouer sur iPhone
+
+1. Ouvrez l'adresse HTTPS dans Safari et tournez le téléphone en paysage (verrouillage de l'orientation désactivé).
+2. Touchez **Jouer**, puis **Autoriser** quand Safari demande l'accès aux mouvements.
+
+En cas de refus, le jeu se pilote au doigt. Pour que Safari repose la question, fermez l'onglet puis rouvrez la page ; si cela ne suffit pas, effacez les données du site dans les réglages de Safari.
+
+## Organisation du code
+
+```
+index.html          Structure de la page et import de Three.js
+css/style.css       Interface et écrans
+js/main.js          Boucle de jeu, états, caméra
+js/config.js        Tous les réglages (vitesse, carburant, sensibilité…)
+js/controles.js     Gyroscope, tactile, clavier
+js/parcours.js      Génération des obstacles et étoiles, collisions
+js/monde.js         Ciel, lumières, sol, décor
+js/oiseau.js        Oiseau et fusée
+js/modeles.js       Modèles low-poly
+js/particules.js    Flammes, fumée, éclats
+js/interface.js     Compteurs, jauge, écrans, record
+js/outils.js        Courbure du monde (vertex shader) et matériaux cartoon
+```
+
+Pour ajuster la difficulté ou la sensibilité du gyroscope, modifiez `js/config.js`.
