@@ -20,9 +20,9 @@ export const VOL = {
 
 export const CARBURANT = {
   max: 100,
-  consoDepart: 5,       // unités par seconde au début…
-  consoMax: 11,         // …et à la vitesse maximale
-  parEtoile: 6,
+  consoDepart: 3,       // unités par seconde au début…
+  consoMax: 6,          // …et à la vitesse maximale
+  parEtoile: 8,
   seuilMoyen: 50,
   seuilBas: 25,
 };
@@ -36,6 +36,10 @@ export const PARCOURS = {
   intervalleMin: 0.75,
   margeCouloir: 1.1,     // espace libre garanti de chaque côté de l'oiseau
   rayonEtoile: 1.4,
+  chanceEtoile: 0.85,    // probabilité d'avoir une étoile entre deux rangées
+  chanceDouble: 0.4,     // probabilité d'en ajouter une seconde
+  chanceRisque: 0.4,     // part des étoiles posées tout près d'un obstacle
+  ecartEtoile: 3.5,      // distance maximale des autres au couloir libre
 };
 
 export const CONTROLES = {

@@ -1,4 +1,4 @@
-// Génération procédurale du parcours : rangées d'obstacles et chapelets d'étoiles.
+// Génération procédurale du parcours : rangées d'obstacles et étoiles isolées.
 //
 // Un « couloir » invisible serpente sur la piste. Il ne se décale jamais plus vite
 // que l'oiseau, et aucun obstacle n'y est posé : le parcours est donc toujours faisable.
@@ -42,6 +42,7 @@ export class Parcours {
     this.vider();
     this.zDerniere = PARCOURS.premiereRangee;
     this.couloir = 0;
+    this.sansEtoile = 0; // rangées consécutives sans étoile
   }
 
   // ---------- Réserve d'objets ----------
@@ -87,8 +88,8 @@ export class Parcours {
     const decalageMax = VOL.vitesseLaterale * (ecart / vitesse) * 0.55;
     const nouveau = borner(ancien + hasard(-1, 1) * decalageMax, -MONDE.demiLargeur + 1, MONDE.demiLargeur - 1);
 
-    this.poserObstacles(z, ancien, nouveau, 2 + Math.round(difficulte * 1.5 + Math.random()));
-    if (Math.random() < 0.8) this.poserEtoiles(z, ecart, ancien, nouveau);
+    const obstacles = this.poserObstacles(z, ancien, nouveau, 2 + Math.round(difficulte * 1.5 + Math.random()));
+    this.poserEtoiles(z, ecart, ancien, nouveau, obstacles);
 
     this.zDerniere = z;
     this.couloir = nouveau;
@@ -106,15 +107,43 @@ export class Parcours {
       poses.push({ x, dx });
       this.sortir(type, x, z);
     }
+    return poses;
   }
 
-  /** Chapelet d'étoiles qui suit le couloir entre deux rangées. */
-  poserEtoiles(z, ecart, ancien, nouveau) {
-    const nombre = 3 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < nombre; i++) {
-      const t = 0.25 + (i / nombre) * 0.65;
-      this.sortir('etoile', THREE.MathUtils.lerp(ancien, nouveau, THREE.MathUtils.smoothstep(t, 0, 1)), z + ecart * (1 - t));
+  /**
+   * Une ou deux étoiles par intervalle au plus. Certaines frôlent un obstacle, les autres
+   * s'écartent du couloir libre : elles récompensent un détour au lieu de tracer la route.
+   */
+  poserEtoiles(z, ecart, ancien, nouveau, obstacles) {
+    // Jamais plus d'un intervalle vide de suite : une panne sèche ne doit pas venir du hasard
+    if (this.sansEtoile < 1 && Math.random() > PARCOURS.chanceEtoile) {
+      this.sansEtoile++;
+      return;
     }
+    this.sansEtoile = 0;
+    const nombre = Math.random() < PARCOURS.chanceDouble ? 2 : 1;
+    let cote = Math.random() < 0.5 ? -1 : 1;
+    for (let i = 0; i < nombre; i++) {
+      const risque = i === 0 && Math.random() < PARCOURS.chanceRisque && this.placeRisquee(nouveau, obstacles);
+      if (risque) {
+        this.sortir('etoile', risque.x, z);
+        continue;
+      }
+      // Entre deux rangées ; la seconde étoile part de l'autre côté
+      const t = nombre === 2 ? 0.7 - i * 0.35 : hasard(0.35, 0.65);
+      const centre = THREE.MathUtils.lerp(ancien, nouveau, t);
+      const x = borner(centre + cote * hasard(0.8, PARCOURS.ecartEtoile), -MONDE.demiLargeur, MONDE.demiLargeur);
+      this.sortir('etoile', x, z + ecart * (1 - t));
+      cote = -cote;
+    }
+  }
+
+  /** Emplacement au ras de l'obstacle le plus proche du couloir, du côté libre. */
+  placeRisquee(couloir, obstacles) {
+    const distance = (o) => Math.abs(o.x - couloir) - o.dx;
+    const proche = [...obstacles].sort((a, b) => distance(a) - distance(b))[0];
+    if (!proche) return null;
+    return { x: proche.x + Math.sign(couloir - proche.x) * (proche.dx + 1) };
   }
 
   // ---------- Défilement et collisions ----------

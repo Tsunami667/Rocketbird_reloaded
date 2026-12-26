@@ -1,9 +1,11 @@
 // Le héros : un oiseau jaune tout rond et sa fusée rouge.
 import * as THREE from 'three';
 import { VOL } from './config.js';
-import { amortir, borner, courber, hasard, materiauLisere } from './outils.js';
+import { amortir, borner, courber, fusionner, hasard, materiauLisere, piece } from './outils.js';
 
 const sphere = new THREE.SphereGeometry(1, 24, 18);
+const CUIR = '#7a4526', CUIR_FONCE = '#56301b', CUIVRE = '#c9793a', COUTURE = '#e3b57c';
+const SEGMENTS_ECHARPE = 14;
 
 /** Disque sombre au bord légèrement fondu. */
 function textureOmbre() {
@@ -28,8 +30,12 @@ export class Oiseau {
     this.corps = new THREE.Group();    // inclinaisons et animations
     this.groupe.add(this.corps);
     scene.add(this.groupe);
+    this.morceaux = new Map();
     this.construire();
+    this.construireCasque();
     this.construireFusee();
+    this.construireEcharpe();
+    this.figer();
     this.groupe.traverse((o) => { o.frustumCulled = false; });
 
     // Repère de position : juste à la verticale, contrairement aux ombres du soleil.
@@ -51,17 +57,22 @@ export class Oiseau {
   }
 
   ajouter(parent, geometrie, couleur, pos, ech = [1, 1, 1], rot = [0, 0, 0]) {
-    const m = new THREE.Mesh(geometrie, materiauLisere({ color: couleur }));
-    m.position.set(...pos); m.scale.set(...ech); m.rotation.set(...rot);
-    parent.add(m);
-    return m;
+    if (!this.morceaux.has(parent)) this.morceaux.set(parent, []);
+    this.morceaux.get(parent).push(piece(geometrie, couleur, { pos, ech, rot, lisse: true }));
+  }
+
+  /** Fusionne les morceaux de chaque groupe : l'oiseau entier tient en quelques appels de rendu. */
+  figer() {
+    const matiere = materiauLisere({ vertexColors: true });
+    for (const [parent, morceaux] of this.morceaux) parent.add(new THREE.Mesh(fusionner(morceaux), matiere));
+    this.morceaux.clear();
   }
 
   /** Corps ; l'avant de l'oiseau est orienté vers -z. */
   construire() {
     const c = this.corps, JAUNE = '#ffd02e', ORANGE = '#ff8a1f';
     this.ajouter(c, sphere, JAUNE, [0, 0, 0], [0.8, 0.76, 0.8]);
-    this.ajouter(c, sphere, '#fff0b0', [0, -0.17, -0.16], [0.63, 0.57, 0.68]);
+    this.ajouter(c, sphere, '#fff0b0', [0, -0.17, -0.15], [0.6, 0.55, 0.64]);
     // Bec en deux parties
     this.ajouter(c, new THREE.ConeGeometry(0.21, 0.46, 12), ORANGE, [0, 0.05, -0.96], [1.15, 1, 0.75], [-Math.PI / 2, 0, 0]);
     this.ajouter(c, new THREE.ConeGeometry(0.15, 0.3, 12), '#e86d10', [0, -0.08, -0.88], [1.1, 1, 0.6], [-Math.PI / 2 - 0.15, 0, 0]);
@@ -72,10 +83,9 @@ export class Oiseau {
       this.ajouter(c, sphere, '#ff9d7a', [s * 0.57, 0, -0.53], [0.12, 0.08, 0.07], [0, s * -0.8, 0]);
       this.ajouter(c, sphere, ORANGE, [s * 0.27, -0.74, 0.12], [0.13, 0.08, 0.2]);
     }
-    // Queue et houppette
+    // Queue
     for (const a of [-0.45, 0, 0.45]) {
       this.ajouter(c, sphere, '#f5b81c', [a * 0.55, -0.02, 0.88], [0.13, 0.08, 0.32], [0.35, a, 0]);
-      this.ajouter(c, new THREE.ConeGeometry(0.08, 0.32, 6), JAUNE, [a * 0.25, 0.84, -0.32], [1, 1, 1], [-0.3, 0, -a]);
     }
     // Ailes : le pivot est à l'épaule pour un battement naturel
     this.ailes = [-1, 1].map((cote) => {
@@ -89,7 +99,7 @@ export class Oiseau {
 
   construireFusee() {
     const f = new THREE.Group();
-    f.position.set(0, 0.78, 0.5);
+    f.position.set(0, 0.8, 0.52);
     f.rotation.x = 0.6; // nez relevé : la fusée et sa flamme restent visibles de derrière
     this.corps.add(f);
     const couche = [Math.PI / 2, 0, 0], ROUGE = '#ea3f33';
@@ -101,8 +111,7 @@ export class Oiseau {
       this.ajouter(f, new THREE.BoxGeometry(0.06, 0.3, 0.36), '#ffc531',
         [-Math.sin(a) * 0.38, Math.cos(a) * 0.38, 0.34], [1, 1, 1], [0, 0, a]);
     }
-    // Sangle autour du ventre
-    this.ajouter(this.corps, new THREE.TorusGeometry(0.79, 0.045, 8, 32), '#8a5232', [0, 0, 0.1], [1, 0.97, 1]);
+    this.construireSangles();
 
     const flamme = (couleur, r, h) => {
       const m = new THREE.Mesh(
@@ -114,6 +123,90 @@ export class Oiseau {
       return m;
     };
     this.flammes = [flamme('#ff7a1a', 0.21, 0.8), flamme('#ffe36b', 0.12, 0.56)];
+  }
+
+  /** Deux sangles passent sous la fusée et se croisent sur le ventre, sous le bec. */
+  construireSangles() {
+    const inclinaison = new THREE.Matrix4().makeRotationX(0.75);
+    for (const s of [-1, 1]) {
+      const m = inclinaison.clone().multiply(new THREE.Matrix4().makeRotationY(s * 0.62));
+      const { x, y, z } = new THREE.Euler().setFromRotationMatrix(m);
+      this.ajouter(this.corps, new THREE.TorusGeometry(0.805, 0.05, 8, 48), CUIR, [0, 0, 0], [1, 1, 1.9], [x, y, z]);
+      // Bagues qui tiennent la fusée
+      this.ajouter(this.corps, new THREE.TorusGeometry(0.285, 0.035, 8, 20), CUIR_FONCE,
+        [0, 0.8 + s * 0.09, 0.52 - s * 0.13], [1, 1, 1.8], [0.6, 0, 0]);
+    }
+    this.ajouter(this.corps, new THREE.BoxGeometry(0.22, 0.22, 0.07), '#f0b63a', [0, -0.61, -0.57], [1, 1, 1], [-0.82, 0, Math.PI / 4]);
+  }
+
+  /** Casque d'aviateur en cuir et lunettes teintées. */
+  construireCasque() {
+    const c = this.corps;
+    this.ajouter(c, new THREE.SphereGeometry(0.825, 28, 12, 0, Math.PI * 2, 0, 1.2), CUIR, [0, 0.01, 0], [1, 0.97, 1], [0.12, 0, 0]);
+    // Bourrelet du bord, puis couture centrale d'avant en arrière
+    this.ajouter(c, new THREE.TorusGeometry(0.755, 0.035, 8, 36), CUIR_FONCE, [0, 0.3, 0.035], [1, 1, 1.3], [Math.PI / 2 + 0.12, 0, 0]);
+    this.ajouter(c, new THREE.TorusGeometry(0.822, 0.018, 6, 28, 2.1), COUTURE, [0, 0.01, 0], [1, 0.97, 1.6], [0, Math.PI / 2, 0.52]);
+    for (const s of [-1, 1]) {
+      this.ajouter(c, new THREE.TorusGeometry(0.822, 0.012, 6, 28, 2.1), CUIR_FONCE, [s * 0.05, 0.01, 0], [1, 0.97, 1.6], [0, Math.PI / 2, 0.52]);
+      // Rabats sur les joues, avec bouton
+      this.ajouter(c, sphere, CUIR, [s * 0.72, 0.13, -0.22], [0.13, 0.34, 0.22], [0, 0, s * 0.12]);
+      this.ajouter(c, sphere, CUIVRE, [s * 0.84, 0, -0.24], [0.035, 0.06, 0.06]);
+      // Monture en cuivre
+      this.ajouter(c, new THREE.TorusGeometry(0.245, 0.055, 10, 28), CUIVRE, [s * 0.36, 0.27, -0.73], [1, 1, 1.3], [0.2, s * -0.45, 0]);
+      this.ajouter(c, new THREE.TorusGeometry(0.29, 0.03, 8, 28), CUIR_FONCE, [s * 0.35, 0.265, -0.7], [1, 1, 1.5], [0.2, s * -0.45, 0]);
+    }
+    this.ajouter(c, sphere, CUIVRE, [0, 0.29, -0.86], [0.1, 0.045, 0.05]);
+    // Jugulaire sous le menton et élastique des lunettes
+    this.ajouter(c, new THREE.TorusGeometry(0.765, 0.028, 8, 28, Math.PI), CUIR_FONCE, [0, 0, -0.27], [1, 0.97, 1.8], [0, 0, Math.PI]);
+    this.ajouter(c, new THREE.TorusGeometry(0.7, 0.028, 8, 40), '#33241d', [0, 0.43, 0.05], [1, 1, 2], [Math.PI / 2 + 0.16, 0, 0]);
+
+    // Verres bleutés transparents : le regard reste visible
+    const verre = materiauLisere({ color: '#8fdcff', emissive: '#4bb4e6', emissiveIntensity: 0.35, transparent: true, opacity: 0.42, depthWrite: false });
+    const reflet = courber(new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false }));
+    for (const s of [-1, 1]) {
+      const lunette = new THREE.Group();
+      lunette.position.set(s * 0.365, 0.275, -0.75);
+      lunette.rotation.set(0.2, s * -0.45, 0);
+      const v = new THREE.Mesh(sphere, verre);
+      v.scale.set(0.235, 0.235, 0.1);
+      const r = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.11, 3, 8), reflet);
+      r.position.set(-0.1, 0.1, -0.09);
+      r.rotation.z = -0.8;
+      r.renderOrder = 1;
+      lunette.add(v, r);
+      c.add(lunette);
+    }
+  }
+
+  /** Écharpe rouge : un tour de cou et deux pans souples déformés à chaque image. */
+  construireEcharpe() {
+    const ROUGE = '#e8402f';
+    this.ajouter(this.corps, new THREE.TorusGeometry(0.73, 0.085, 10, 40), ROUGE, [0, -0.2, 0.02], [1, 1, 1.35], [Math.PI / 2 - 0.22, 0, 0]);
+    this.ajouter(this.corps, sphere, '#cf3324', [0.42, -0.02, 0.66], [0.15, 0.13, 0.12]);
+    const matiere = materiauLisere({ color: ROUGE, side: THREE.DoubleSide });
+    this.pans = [{ long: 1.75, large: 0.3, dephasage: 0 }, { long: 1.35, large: 0.26, dephasage: 1.7 }].map((pan) => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 2, SEGMENTS_ECHARPE), matiere);
+      mesh.position.set(0.42, 0, 0.7);
+      this.corps.add(mesh);
+      return { ...pan, mesh };
+    });
+  }
+
+  /** Ondulation sinusoïdale qui s'amplifie vers la pointe ; les pans traînent dans les virages. */
+  animerEcharpe() {
+    for (const { mesh, long, large, dephasage } of this.pans) {
+      const p = mesh.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const s = Math.floor(i / 3) / SEGMENTS_ECHARPE, bord = (i % 3) - 1; // s : 0 au nœud, 1 à la pointe
+        const onde = this.temps * 13 - s * 6 + dephasage;
+        p.setXYZ(i,
+          bord * large * 0.5 * (0.7 + s * 0.5) + s * 0.55 + Math.sin(onde * 0.7) * 0.16 * s - this.virage * s * s * 0.7,
+          Math.sin(onde) * 0.2 * s + s * 0.22 + bord * Math.sin(onde + 1) * 0.07 * s - dephasage * 0.09 * s,
+          s * long);
+      }
+      p.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+    }
   }
 
   get x() { return this.groupe.position.x; }
@@ -131,6 +224,7 @@ export class Oiseau {
     this.temps += dt;
     this.phase = (this.phase || 0) + dt * battement;
     for (const { pivot, cote } of this.ailes) pivot.rotation.z = cote * (0.15 + Math.sin(this.phase) * 0.6) + this.virage * 0.35;
+    this.animerEcharpe();
     this.flammes.forEach((f, i) => f.scale.set(1, 1, poussee * hasard(0.7, 1.15) * (i ? 0.9 : 1)));
     this.ombre.position.x = this.x;
     const hauteur = this.groupe.position.y;

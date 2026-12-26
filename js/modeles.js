@@ -75,24 +75,55 @@ function ferme() {
   );
 }
 
+/** Vache toute en rondeurs, de profil, la tête tournée vers le joueur. */
 function vache() {
-  const pattes = [[-0.85, 0.35], [-0.85, -0.35], [0.75, 0.35], [0.75, -0.35]]
-    .map(([x, z]) => piece(boite(0.28, 0.9, 0.28), '#ffffff', { pos: [x, 0.45, z] }));
+  const BLANC = '#fffaf0', ROSE = '#ffb0a8', SABOT = '#5a4640', CORNE = '#ead7a4';
+  const oeuf = (couleur, pos, ech, rot = [0, 0, 0]) => {
+    const taille = Math.max(...ech); // moins de facettes sur les petits détails
+    const [l, h] = taille < 0.12 ? [6, 4] : taille < 0.3 ? [8, 6] : [12, 8];
+    return piece(new THREE.SphereGeometry(1, l, h), couleur, { pos, ech, rot, lisse: true });
+  };
+  const tube = (points, rayon, couleur) => piece(new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 5, rayon, 5), couleur, { lisse: true });
+
+  const R = 0.7, Y = 1.38; // rayon et hauteur du corps
+  // Tache aplatie contre le flanc : son bord s'enfonce dans le corps, seul le bombé dépasse.
+  // `a` est l'angle autour du corps : 0 = côté joueur, PI/2 = dessus.
+  const tache = (x, a, l, h) => oeuf(NOIR,
+    [x, Y + Math.sin(a) * (R - 0.03), Math.cos(a) * (R - 0.03)], [l, h, 0.1], [-a, 0, 0]);
+
+  const pattes = [[-0.72, 0.32], [-0.72, -0.32], [0.62, 0.32], [0.62, -0.32]].flatMap(([x, z]) => [
+    piece(new THREE.CapsuleGeometry(0.17, 0.6, 2, 8), BLANC, { pos: [x, 0.55, z], lisse: true }),
+    piece(cyl(0.17, 0.2, 0.2, 9), SABOT, { pos: [x, 0.1, z] }),
+  ]);
+  const tete = [-1, 1].flatMap((s) => [
+    oeuf(NOIR, [1.3 + s * 0.2, 2.2, 0.83], [0.065, 0.095, 0.05]),
+    oeuf('#ffffff', [1.32 + s * 0.2, 2.24, 0.875], [0.022, 0.028, 0.02]),
+    oeuf('#d9807c', [1.3 + s * 0.12, 1.94, 1.06], [0.045, 0.06, 0.03]),
+    // Oreilles tombantes, intérieur rose
+    oeuf(s < 0 ? NOIR : BLANC, [1.3 + s * 0.56, 2.24, 0.38], [0.27, 0.13, 0.09], [0, 0, s * -0.3]),
+    oeuf(ROSE, [1.3 + s * 0.57, 2.23, 0.44], [0.18, 0.075, 0.06], [0, 0, s * -0.3]),
+    // Petites cornes recourbées vers le haut
+    tube([[1.3 + s * 0.2, 2.5, 0.38], [1.3 + s * 0.37, 2.6, 0.38], [1.3 + s * 0.4, 2.8, 0.4]], 0.06, CORNE),
+    oeuf(CORNE, [1.3 + s * 0.4, 2.81, 0.4], [0.06, 0.08, 0.06]),
+  ]);
   return fusionner(
-    pattes,
-    piece(boite(2.3, 1.25, 1.15), '#ffffff', { pos: [0, 1.4, 0] }),
-    piece(boite(0.75, 0.7, 0.08), NOIR, { pos: [-0.4, 1.6, 0.57] }),
-    piece(boite(0.5, 0.5, 0.08), NOIR, { pos: [0.6, 1.25, 0.57] }),
-    piece(boite(0.8, 0.08, 0.7), NOIR, { pos: [0.2, 2.02, 0] }),
-    // Tête tournée vers le joueur
-    piece(boite(0.8, 0.8, 0.8), '#ffffff', { pos: [1.35, 2, 0.35] }),
-    piece(boite(0.7, 0.36, 0.3), '#ffb3b0', { pos: [1.35, 1.78, 0.82] }),
-    piece(boite(0.13, 0.18, 0.06), NOIR, { pos: [1.13, 2.14, 0.77] }),
-    piece(boite(0.13, 0.18, 0.06), NOIR, { pos: [1.57, 2.14, 0.77] }),
-    piece(boite(0.4, 0.18, 0.12), NOIR, { pos: [0.83, 2.25, 0.35] }),
-    piece(boite(0.4, 0.18, 0.12), NOIR, { pos: [1.87, 2.25, 0.35] }),
-    piece(new THREE.ConeGeometry(0.1, 0.3, 5), '#e8d49a', { pos: [1.1, 2.52, 0.35] }),
-    piece(new THREE.ConeGeometry(0.1, 0.3, 5), '#e8d49a', { pos: [1.6, 2.52, 0.35] }),
+    pattes, tete,
+    piece(new THREE.CapsuleGeometry(R, 0.95, 5, 14), BLANC, { pos: [-0.05, Y, 0], rot: [0, 0, Math.PI / 2], lisse: true }),
+    tache(-0.55, 0.45, 0.4, 0.34), tache(0.38, 0.05, 0.27, 0.23), tache(0.2, 1.25, 0.42, 0.32),
+    tache(-0.75, -0.35, 0.18, 0.15), tache(-0.2, 2.6, 0.4, 0.34), tache(0.45, 3, 0.25, 0.22),
+    // Encolure, tête et museau
+    oeuf(BLANC, [0.95, 1.82, 0.2], [0.45, 0.48, 0.42]),
+    oeuf(BLANC, [1.3, 2.18, 0.42], [0.42, 0.44, 0.45]),
+    oeuf(NOIR, [1.49, 2.3, 0.47], [0.24, 0.27, 0.37]),
+    oeuf(ROSE, [1.3, 1.95, 0.8], [0.33, 0.23, 0.28]),
+    // Pis discret
+    oeuf(ROSE, [-0.32, 0.72, 0.05], [0.27, 0.18, 0.25]),
+    oeuf(ROSE, [-0.42, 0.55, 0.15], [0.05, 0.09, 0.05]),
+    oeuf(ROSE, [-0.22, 0.55, 0.15], [0.05, 0.09, 0.05]),
+    // Queue fine et son plumeau
+    tube([[-1.15, 1.7, 0], [-1.42, 1.75, 0.02], [-1.55, 1.35, 0.06], [-1.5, 0.95, 0.08]], 0.045, BLANC),
+    oeuf(NOIR, [-1.5, 0.86, 0.08], [0.09, 0.17, 0.09]),
   );
 }
 
