@@ -4,7 +4,7 @@
 // que l'oiseau, et aucun obstacle n'y est posé : le parcours est donc toujours faisable.
 import * as THREE from 'three';
 import { MONDE, PARCOURS, VOL } from './config.js';
-import { MODELES, geometrieEtoile } from './modeles.js';
+import { MODELES, MODELES_HIVER, geometrieEtoile } from './modeles.js';
 import { borner, hasard, materiauDecor, materiauToon } from './outils.js';
 
 // Demi-dimensions de collision (dx, dz) et fréquence d'apparition
@@ -12,6 +12,10 @@ const TYPES = {
   arbreRond: { dx: 1.15, dz: 1.1, poids: 4 },
   sapin: { dx: 1.05, dz: 1, poids: 3 },
   cloture: { dx: 2.7, dz: 0.2, poids: 3 },
+  barriere: { dx: 2.35, dz: 0.25, poids: 1.5 },
+  foin: { dx: 1.1, dz: 0.75, poids: 3 },
+  epouvantail: { dx: 1.1, dz: 0.35, poids: 1 },
+  epouvantailRouge: { dx: 1.1, dz: 0.35, poids: 1 },
   vache: { dx: 1.4, dz: 0.6, poids: 2.5 },
   moulin: { dx: 1.4, dz: 1.4, poids: 1.5 },
   ferme: { dx: 2.4, dz: 1.9, poids: 1.5 },
@@ -41,7 +45,8 @@ export class Parcours {
   /** @param mode entrée de CONFIG */
   reinitialiser(mode) {
     this.mode = mode;
-    this.matiereEtoile.emissiveIntensity = mode.nuit ? 1.1 : 0.6;
+    this.matiereEtoile.emissiveIntensity = mode.ambiance === 'nuit' ? 1.1 : 0.6;
+    this.modeles = mode.ambiance === 'hiver' ? MODELES_HIVER : MODELES;
     this.vider();
     this.zDerniere = PARCOURS.premiereRangee;
     this.couloir = 0;
@@ -59,7 +64,7 @@ export class Parcours {
     let objet = this.reserve[type]?.pop();
     if (!objet) {
       const etoile = type === 'etoile';
-      const mesh = new THREE.Mesh(etoile ? geometrieEtoile : MODELES[type], etoile ? this.matiereEtoile : materiauDecor);
+      const mesh = new THREE.Mesh(etoile ? geometrieEtoile : this.modeles[type], etoile ? this.matiereEtoile : materiauDecor);
       objet = { type, mesh, etoile };
       if (type === 'moulin') {
         objet.ailes = new THREE.Mesh(MODELES.ailesMoulin, materiauDecor);
@@ -73,6 +78,8 @@ export class Parcours {
       });
       this.scene.add(mesh);
     }
+    // Un objet de la réserve peut venir d'une partie jouée dans une autre ambiance
+    if (!objet.etoile) objet.mesh.geometry = this.modeles[type];
     objet.mesh.position.set(x, etoileHauteur(type), z);
     objet.mesh.visible = true;
     objet.phase = z * 0.25;

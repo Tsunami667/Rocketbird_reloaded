@@ -75,4 +75,4 @@ export function piece(geometrie, couleur, { pos = [0, 0, 0], rot = [0, 0, 0], ec
 }
 
 /** Fusionne les morceaux : un modèle complet = un seul appel de rendu. */
-export const fusionner = (...morceaux) => mergeGeometries(morceaux.flat());
+export const fusionner = (...morceaux) => mergeGeometries(morceaux.flat(2));

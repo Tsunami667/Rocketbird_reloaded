@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
 
   <!-- Three.js est chargé depuis un CDN, sans étape de build.
        Le suffixe ?v=N évite que le navigateur garde d'anciens fichiers :
@@ -28,20 +28,22 @@
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-        "./js/config.js": "./js/config.js?v=11",
-        "./js/controles.js": "./js/controles.js?v=11",
-        "./js/interface.js": "./js/interface.js?v=11",
-        "./js/modeles.js": "./js/modeles.js?v=11",
-        "./js/monde.js": "./js/monde.js?v=11",
-        "./js/oiseau.js": "./js/oiseau.js?v=11",
-        "./js/outils.js": "./js/outils.js?v=11",
-        "./js/pluie.js": "./js/pluie.js?v=11",
-        "./js/scores.js": "./js/scores.js?v=11",
-        "./js/vent.js": "./js/vent.js?v=11",
-        "./js/sons.js": "./js/sons.js?v=11",
-        "./js/sol.js": "./js/sol.js?v=11",
-        "./js/parcours.js": "./js/parcours.js?v=11",
-        "./js/particules.js": "./js/particules.js?v=11"
+        "./js/config.js": "./js/config.js?v=12",
+        "./js/controles.js": "./js/controles.js?v=12",
+        "./js/interface.js": "./js/interface.js?v=12",
+        "./js/modeles.js": "./js/modeles.js?v=12",
+        "./js/monde.js": "./js/monde.js?v=12",
+        "./js/oiseau.js": "./js/oiseau.js?v=12",
+        "./js/outils.js": "./js/outils.js?v=12",
+        "./js/pluie.js": "./js/pluie.js?v=12",
+        "./js/scores.js": "./js/scores.js?v=12",
+        "./js/vent.js": "./js/vent.js?v=12",
+        "./js/sons.js": "./js/sons.js?v=12",
+        "./js/neige.js": "./js/neige.js?v=12",
+        "./js/skins.js": "./js/skins.js?v=12",
+        "./js/sol.js": "./js/sol.js?v=12",
+        "./js/parcours.js": "./js/parcours.js?v=12",
+        "./js/particules.js": "./js/particules.js?v=12"
       }
     }
   </script>
@@ -99,9 +101,22 @@
     <div class="boutons">
       <button id="btn-jouer" class="bouton" disabled>Chargement…</button>
       <button id="btn-top" class="bouton secondaire" disabled>Top 10</button>
+      <button id="btn-hangar" class="bouton secondaire" disabled>Hangar</button>
     </div>
     <p class="aide" id="aide-accueil">Inclinez le téléphone, glissez le doigt, ou <kbd>←</kbd> <kbd>→</kbd> / <kbd>Q</kbd> <kbd>D</kbd>.</p>
     <p class="aide" id="erreur" role="alert"></p>
+  </section>
+
+  <!-- Hangar : cosmétiques à débloquer -->
+  <section id="ecran-hangar" class="ecran">
+    <div class="entete">
+      <div>
+        <h2>Hangar</h2>
+        <p class="aide" id="hangar-stats"></p>
+      </div>
+      <button id="btn-hangar-retour" class="bouton">Retour</button>
+    </div>
+    <div id="hangar-rayons"></div>
   </section>
 
   <!-- Classements, ouverts depuis l'accueil -->
@@ -147,6 +162,7 @@
       <p id="fin-cause"></p>
       <p class="distance-finale" id="fin-distance">0 m</p>
       <p class="rang" id="fin-detail"></p>
+      <p class="aide" id="fin-etoiles"></p>
       <div class="boutons">
         <button id="btn-rejouer" class="bouton">Rejouer</button>
         <button id="btn-menu" class="bouton secondaire">Menu</button>
@@ -174,7 +190,7 @@
       document.getElementById('erreur').textContent = texte;
     }
   </script>
-  <script type="module" src="js/main.js?v=11"
+  <script type="module" src="js/main.js?v=12"
     onerror="afficherErreur('Le jeu n\'a pas pu se charger. Vérifiez la connexion et passez par un serveur local (voir README).')"></script>
 </body>
 </html>

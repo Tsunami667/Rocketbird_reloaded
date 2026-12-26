@@ -3,10 +3,10 @@ import { CONFIG, MODE_DEFAUT, STOCKAGE, TAILLE_TOP } from './config.js';
 
 // Le stockage peut être bloqué (navigation privée) : on garde alors tout en mémoire.
 const memoire = new Map();
-function lire(cle) {
+export function lire(cle) {
   try { return localStorage.getItem(cle) ?? memoire.get(cle) ?? null; } catch { return memoire.get(cle) ?? null; }
 }
-function ecrire(cle, valeur) {
+export function ecrire(cle, valeur) {
   memoire.set(cle, String(valeur));
   try { localStorage.setItem(cle, String(valeur)); } catch { /* ignoré */ }
 }

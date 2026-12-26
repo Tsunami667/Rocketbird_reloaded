@@ -11,36 +11,110 @@ const rond = (r, couleur, options = {}, detail) => piece(boule(r, detail), coule
 
 const BOIS = '#9a6238', BOIS_FONCE = '#6e4023', CREME = '#fff3d6', ROUGE = '#e2513f', NOIR = '#4a3a3a';
 
-const arbreRond = () => fusionner(
+// Neige : chaque modèle reçoit un paramètre `neige` pour sa version hivernale.
+const NEIGE = '#f4f7ff', NEIGE_OMBRE = '#dfe6fa';
+
+/** Capuchon blanc sur la pointe d'un cône (sapin, toit de moulin). */
+const calotte = (r, h, y, cotes, part = 0.55) => piece(
+  new THREE.ConeGeometry(r * part * 1.1, h * part * 1.04, cotes), NEIGE,
+  { pos: [0, y + (h / 2) * (1 - part) + 0.05, 0] });
+
+const arbreRond = (neige) => fusionner(
   piece(cyl(0.28, 0.42, 2), BOIS, { pos: [0, 1, 0] }),
-  rond(1.5, '#4fa546', { pos: [0, 2.7, 0] }),
-  rond(1, '#7cbc4c', { pos: [0.5, 3.8, 0.1] }),
-  rond(0.22, ROUGE, { pos: [-0.8, 2.7, 1.2] }),
-  rond(0.22, ROUGE, { pos: [0.7, 2.3, 1.25] }),
-  rond(0.22, ROUGE, { pos: [0.3, 3.5, 1.05] }),
+  rond(1.5, neige ? '#5b8f6b' : '#4fa546', { pos: [0, 2.7, 0] }),
+  rond(1, neige ? '#7aa780' : '#7cbc4c', { pos: [0.5, 3.8, 0.1] }),
+  neige ? [
+    rond(1.4, NEIGE_OMBRE, { pos: [-0.1, 2.95, 0] }),
+    rond(0.95, NEIGE, { pos: [0.48, 4, 0.06] }),
+  ] : [],
+  rond(0.22, ROUGE, { pos: [-0.8, 2.5, 1.27] }),
+  rond(0.22, ROUGE, { pos: [0.7, 2.25, 1.27] }),
+  rond(0.22, ROUGE, { pos: [neige ? 0 : 0.3, neige ? 2.1 : 3.5, neige ? 1.38 : 1.05] }),
 );
 
-const sapin = () => fusionner(
+const sapin = (neige) => fusionner(
   piece(cyl(0.25, 0.35, 1), BOIS, { pos: [0, 0.5, 0] }),
-  piece(new THREE.ConeGeometry(1.6, 2, 8), '#3b8a52', { pos: [0, 1.8, 0] }),
-  piece(new THREE.ConeGeometry(1.25, 1.8, 8), '#4b9c56', { pos: [0, 3, 0] }),
-  piece(new THREE.ConeGeometry(0.85, 1.6, 8), '#67ae58', { pos: [0, 4.1, 0] }),
+  [[1.6, 2, 1.8, '#3b8a52'], [1.25, 1.8, 3, '#4b9c56'], [0.85, 1.6, 4.1, '#67ae58']].flatMap(([r, h, y, vert], i) => [
+    piece(new THREE.ConeGeometry(r, h, 8), neige ? ['#2f7565', '#3a8470', '#46927b'][i] : vert, { pos: [0, y, 0] }),
+    ...(neige ? [calotte(r, h, y, 8, i === 2 ? 0.62 : 0.72)] : []),
+  ]),
 );
 
-function cloture() {
-  const morceaux = [];
-  for (const y of [0.8, 1.6]) morceaux.push(piece(boite(5.4, 0.26, 0.14), CREME, { pos: [0, y, 0] }));
+/** Palissade blanche ; en hiver, elle est en bois pour se détacher de la neige. */
+function cloture(neige) {
+  const morceaux = [], planche = neige ? '#a8693c' : '#ffffff', barre = neige ? '#8a5430' : CREME;
+  for (const y of [0.8, 1.6]) morceaux.push(piece(boite(5.4, 0.26, 0.14), barre, { pos: [0, y, 0] }));
   for (let i = -2; i <= 2; i++) {
-    morceaux.push(piece(boite(0.4, 2.1, 0.24), '#ffffff', { pos: [i * 1.25, 1.05, 0.05] }));
-    morceaux.push(piece(new THREE.ConeGeometry(0.29, 0.35, 4), '#ffffff', { pos: [i * 1.25, 2.27, 0.05], rot: [0, Math.PI / 4, 0] }));
+    morceaux.push(piece(boite(0.4, 2.1, 0.24), planche, { pos: [i * 1.25, 1.05, 0.05] }));
+    morceaux.push(piece(new THREE.ConeGeometry(0.29, 0.35, 4), planche, { pos: [i * 1.25, 2.27, 0.05], rot: [0, Math.PI / 4, 0] }));
+    if (neige) morceaux.push(rond(0.27, NEIGE, { pos: [i * 1.25, 2.32, 0.05], ech: [1, 0.65, 0.9] }, 1));
   }
   return fusionner(morceaux);
 }
 
-const moulin = () => fusionner(
-  piece(cyl(1.05, 1.6, 6, 8), CREME, { pos: [0, 3, 0] }),
+/** Barrière de ranch en rondins croisés. */
+function barriere(neige) {
+  const morceaux = [];
+  for (const x of [-2.2, 0, 2.2]) {
+    morceaux.push(piece(cyl(0.17, 0.2, 2.2), BOIS_FONCE, { pos: [x, 1.1, 0] }));
+    if (neige) morceaux.push(rond(0.24, NEIGE, { pos: [x, 2.22, 0], ech: [1, 0.6, 1] }, 1));
+  }
+  for (const x of [-1.1, 1.1]) {
+    for (const s of [-1, 1]) morceaux.push(piece(cyl(0.09, 0.09, 2.5, 6), BOIS, { pos: [x, 1.1, 0.03 * s], rot: [0, 0, s * 1.05] }));
+  }
+  morceaux.push(piece(cyl(0.11, 0.11, 4.7, 6), BOIS, { pos: [0, 1.85, 0.12], rot: [0, 0, Math.PI / 2] }));
+  if (neige) morceaux.push(piece(boite(4.3, 0.1, 0.2), NEIGE, { pos: [0, 1.98, 0.12] }));
+  return fusionner(morceaux);
+}
+
+/** Meule de foin ronde, posée face au joueur. */
+function foin(neige) {
+  const PAILLE = '#e3b448', SOMBRE = '#bd8a2c', R = 1.15;
+  const couche = [Math.PI / 2, 0, 0];
+  return fusionner(
+    piece(cyl(R, R, 1.5, 18), PAILLE, { pos: [0, R, 0], rot: couche, lisse: true }),
+    piece(new THREE.CircleGeometry(R * 0.97, 18), '#eec765', { pos: [0, R, 0.77] }),
+    // Spirale de paille sur la face, et deux ficelles autour
+    [0.88, 0.6, 0.32].map((r) => piece(new THREE.TorusGeometry(r, 0.045, 4, 18), SOMBRE, { pos: [0, R, 0.78] })),
+    [-0.35, 0.35].map((z) => piece(new THREE.TorusGeometry(R + 0.01, 0.035, 4, 20), '#a8752a', { pos: [0, R, z] })),
+    neige ? [
+      rond(1, NEIGE, { pos: [0, R * 1.72, 0], ech: [0.98, 0.45, 0.86] }),
+      rond(0.5, NEIGE_OMBRE, { pos: [-0.9, 0.12, 0.6], ech: [1.2, 0.5, 0.7] }, 1),
+    ] : [],
+  );
+}
+
+/** Épouvantail : `habit` et `pantalon` donnent deux variantes. */
+function epouvantail(neige, habit, pantalon) {
+  const PAILLE = '#e8c25a', TOILE = '#e9cf9c', CHAPEAU = '#8b5a2e';
+  return fusionner(
+    piece(cyl(0.09, 0.11, 2.4, 6), BOIS_FONCE, { pos: [0, 0.9, -0.12] }),
+    piece(cyl(0.08, 0.08, 2.7, 6), BOIS_FONCE, { pos: [0, 1.72, -0.12], rot: [0, 0, Math.PI / 2] }),
+    piece(cyl(0.34, 0.44, 1, 9), habit, { pos: [0, 1.45, 0], lisse: true }),
+    piece(cyl(0.42, 0.36, 0.55, 9), pantalon, { pos: [0, 0.75, 0], lisse: true }),
+    piece(boite(0.24, 0.24, 0.05), '#f3d27a', { pos: [0.12, 1.3, 0.4], rot: [0, 0, 0.2] }),
+    [-1, 1].flatMap((s) => [
+      piece(cyl(0.17, 0.2, 0.85, 8), habit, { pos: [s * 0.68, 1.73, 0], rot: [0, 0, s * 1.5], lisse: true }),
+      piece(new THREE.ConeGeometry(0.2, 0.36, 6), PAILLE, { pos: [s * 1.24, 1.72, 0], rot: [0, 0, s * 1.57] }),
+      piece(new THREE.ConeGeometry(0.17, 0.4, 6), PAILLE, { pos: [s * 0.17, 0.36, 0], rot: [0, 0, 0] }),
+      rond(0.055, NOIR, { pos: [s * 0.15, 2.3, 0.35] }, 1),
+    ]),
+    rond(0.39, TOILE, { pos: [0, 2.24, 0] }),
+    piece(new THREE.ConeGeometry(0.06, 0.2, 5), '#ef7f35', { pos: [0, 2.2, 0.45], rot: [Math.PI / 2, 0, 0] }),
+    piece(cyl(0.62, 0.66, 0.08, 12), CHAPEAU, { pos: [0, 2.5, 0], rot: [0.06, 0, 0.08] }),
+    piece(new THREE.ConeGeometry(0.36, 0.62, 10), CHAPEAU, { pos: [0.02, 2.82, 0], rot: [0, 0, 0.12] }),
+    neige ? [
+      rond(0.5, NEIGE, { pos: [0, 2.56, 0], ech: [1.15, 0.24, 1.15] }, 1),
+      rond(0.2, NEIGE, { pos: [-0.06, 3.05, 0], ech: [1, 0.9, 1] }, 1),
+    ] : [],
+  );
+}
+
+const moulin = (neige) => fusionner(
+  piece(cyl(1.05, 1.6, 6, 8), neige ? '#f0dcc0' : CREME, { pos: [0, 3, 0] }),
   piece(cyl(1.5, 1.68, 0.8, 8), '#b9a58c', { pos: [0, 0.4, 0] }),
   piece(new THREE.ConeGeometry(1.5, 1.6, 8), ROUGE, { pos: [0, 6.8, 0] }),
+  neige ? [calotte(1.5, 1.6, 6.8, 8, 0.75)] : [],
   piece(boite(0.9, 1.6, 0.3), BOIS, { pos: [0, 0.8, 1.5] }),
   piece(boite(0.6, 0.7, 0.3), '#7cc7ea', { pos: [0, 3.7, 1.18] }),
 );
@@ -56,7 +130,7 @@ function ailesMoulin() {
   return fusionner(morceaux);
 }
 
-function ferme() {
+function ferme(neige) {
   // Pignon triangulaire extrudé qui sert de comble
   const profil = new THREE.Shape([[-2.3, 0], [2.3, 0], [0, 1.7]].map((p) => new THREE.Vector2(...p)));
   const comble = new THREE.ExtrudeGeometry(profil, { depth: 3.6, bevelEnabled: false });
@@ -66,6 +140,9 @@ function ferme() {
     piece(comble, ROUGE, { pos: [0, 2.6, -1.8] }),
     piece(boite(3.2, 0.24, 4.2), '#7b5a4a', { pos: [-1.3, 3.55, 0], rot: [0, 0, pente] }),
     piece(boite(3.2, 0.24, 4.2), '#7b5a4a', { pos: [1.3, 3.55, 0], rot: [0, 0, -pente] }),
+    // Couche de neige un peu plus courte que le toit, qui reste visible au bord
+    neige ? [-1, 1].map((s) => piece(boite(2.75, 0.2, 3.95), NEIGE,
+      { pos: [s * 1.3 + s * Math.sin(pente) * 0.18, 3.62 + Math.cos(pente) * 0.18, 0], rot: [0, 0, -s * pente] })) : [],
     // Porte blanche avec croisillons
     piece(boite(1.8, 1.9, 0.12), CREME, { pos: [0, 0.95, 1.82] }),
     piece(boite(1.5, 1.6, 0.12), '#c43f30', { pos: [0, 0.9, 1.86] }),
@@ -127,26 +204,50 @@ function vache() {
   );
 }
 
+const buisson = (neige) => fusionner(
+  rond(0.8, neige ? '#5b8f6b' : '#57a347', { pos: [0, 0.5, 0] }),
+  rond(0.55, neige ? '#7aa780' : '#7fb950', { pos: [0.7, 0.35, 0.1] }),
+  neige ? [rond(0.74, NEIGE, { pos: [-0.02, 0.68, -0.02] }), rond(0.5, NEIGE_OMBRE, { pos: [0.7, 0.47, 0.08] })] : [],
+);
+
+const touffe = (couleurs) => fusionner([-0.5, 0, 0.45].map((a, i) => piece(
+  new THREE.ConeGeometry(0.07, 0.5 + (i % 2) * 0.2, 3), couleurs[i],
+  { pos: [a * 0.28, 0.25, 0], rot: [0, 0, -a] },
+)));
+
+/** Montgolfière : les fuseaux clairs prennent la teinte de chaque exemplaire. */
+function montgolfiere() {
+  const morceaux = [], fuseaux = 10;
+  for (let i = 0; i < fuseaux; i++) {
+    const a = (i / fuseaux) * Math.PI * 2, l = Math.PI * 2 / fuseaux, couleur = i % 2 ? '#ffffff' : '#c9c4c0';
+    morceaux.push(piece(new THREE.SphereGeometry(2, 2, 7, a, l, 0, Math.PI * 0.62), couleur, { pos: [0, 4.4, 0], lisse: true }));
+    morceaux.push(piece(new THREE.CylinderGeometry(1.86, 0.55, 1.7, 2, 1, true, a - Math.PI / 2, l), couleur,
+      { pos: [0, 2.82, 0], lisse: true }));
+  }
+  morceaux.push(piece(boite(0.8, 0.6, 0.8), '#8a5a34', { pos: [0, 0.9, 0] }));
+  for (const x of [-0.35, 0.35]) morceaux.push(piece(boite(0.05, 0.9, 0.05), '#6e4023', { pos: [x, 1.6, 0.3] }));
+  return fusionner(morceaux);
+}
+
 /** Géométries partagées par toutes les copies d'un même modèle. */
 export const MODELES = {
-  arbreRond: arbreRond(),
-  sapin: sapin(),
-  cloture: cloture(),
-  moulin: moulin(),
+  arbreRond: arbreRond(false),
+  sapin: sapin(false),
+  cloture: cloture(false),
+  barriere: barriere(false),
+  foin: foin(false),
+  epouvantail: epouvantail(false, '#4f7fc4', '#7a5a3c'),
+  epouvantailRouge: epouvantail(false, '#cf4b3e', '#4c5f8c'),
+  moulin: moulin(false),
   ailesMoulin: ailesMoulin(),
-  ferme: ferme(),
+  ferme: ferme(false),
   vache: vache(),
 
   // Éléments purement décoratifs
+  montgolfiere: montgolfiere(),
   colline: fusionner(rond(1, '#8cc45a', {}, 2)),
-  buisson: fusionner(
-    rond(0.8, '#57a347', { pos: [0, 0.5, 0] }),
-    rond(0.55, '#7fb950', { pos: [0.7, 0.35, 0.1] }),
-  ),
-  touffe: fusionner([-0.5, 0, 0.45].map((a, i) => piece(
-    new THREE.ConeGeometry(0.07, 0.5 + (i % 2) * 0.2, 3), ['#6fae46', '#8cc455', '#7ab84c'][i],
-    { pos: [a * 0.28, 0.25, 0], rot: [0, 0, -a] },
-  ))),
+  buisson: buisson(false),
+  touffe: touffe(['#6fae46', '#8cc455', '#7ab84c']),
   fleur: fusionner(
     piece(boite(0.05, 0.4, 0.05), '#3b9a3b', { pos: [0, 0.2, 0] }),
     piece(cyl(0.2, 0.1, 0.12, 6), '#ffffff', { pos: [0, 0.44, 0] }),
@@ -158,6 +259,23 @@ export const MODELES = {
     rond(1.35, '#ffffff', { pos: [-2.1, -0.4, 0] }),
     rond(0.9, '#ffffff', { pos: [3.6, -0.7, 0] }),
   ),
+};
+
+/** Mêmes modèles sous la neige ; ceux qui ne changent pas sont repris tels quels. */
+export const MODELES_HIVER = {
+  ...MODELES,
+  arbreRond: arbreRond(true),
+  sapin: sapin(true),
+  cloture: cloture(true),
+  barriere: barriere(true),
+  foin: foin(true),
+  epouvantail: epouvantail(true, '#4f7fc4', '#7a5a3c'),
+  epouvantailRouge: epouvantail(true, '#cf4b3e', '#4c5f8c'),
+  moulin: moulin(true),
+  ferme: ferme(true),
+  colline: fusionner(rond(1, '#cfd8ef', {}, 2)),
+  buisson: buisson(true),
+  touffe: touffe(['#a99f86', '#c3b897', '#9aa58f']),
 };
 
 /** Étoile dorée à cinq branches. */

@@ -1,19 +1,32 @@
 // Environnement : ciel, lumières, sol défilant, nuages et décor des bas-côtés.
 import * as THREE from 'three';
 import { MONDE } from './config.js';
-import { MODELES } from './modeles.js';
+import { MODELES, MODELES_HIVER } from './modeles.js';
 import { MOTIF, creerTextureSol } from './sol.js';
 import { hasard, materiauDecor, materiauToon } from './outils.js';
 
 // Le bas du ciel est repris par le brouillard : l'horizon se fond sans cassure.
+// `astre` : position de la lumière principale ; plus elle est basse, plus les ombres s'allongent.
 const AMBIANCES = {
-  jour: {
-    haut: '#4a9ddb', milieu: '#b5dcec', bas: '#ffe2b6', lune: 0, brouillard: [35, 230],
-    ciel: ['#c4e2ff', '#b7c274', 1.9], soleil: ['#ffd08c', 3], nuages: ['#cfc4c4', '#c0bccb'],
+  jour: { // Facile : plein soleil
+    haut: '#2b8fe8', milieu: '#93d3f8', bas: '#dff4fb', lune: 0, brouillard: [45, 270],
+    ciel: ['#dcefff', '#b4dc70', 2.05], soleil: ['#fff3d2', 3.1], astre: [-16, 38, 4], ombre: 0.85,
+    nuages: ['#d8d8d8', '#cfd4dc'], sol: 'herbe', ballons: true,
   },
-  nuit: {
+  doree: { // Normal : fin d'après-midi, lumière rasante et ombres douces
+    haut: '#5a9fd6', milieu: '#c3dbe0', bas: '#ffd9a6', lune: 0, brouillard: [35, 220],
+    ciel: ['#cbdcf5', '#c4bd70', 1.85], soleil: ['#ffc67c', 3.1], astre: [-31, 25, 2], ombre: 0.66,
+    nuages: ['#d6c4b8', '#cdb6b2'], sol: 'herbe', ballons: true,
+  },
+  hiver: { // Difficile : crépuscule sur la neige
+    haut: '#6c5fb4', milieu: '#bb93cf', bas: '#f7cddb', lune: 0, brouillard: [32, 210],
+    ciel: ['#e6edff', '#d2dcf0', 2.1], soleil: ['#fff0ee', 2.1], astre: [-26, 27, 4], ombre: 0.75,
+    nuages: ['#c9aecb', '#a78dbd'], sol: 'neige', ballons: true,
+  },
+  nuit: { // Turbo Rocket : nuit et pluie
     haut: '#0c1430', milieu: '#1f2d58', bas: '#41528a', lune: 1, brouillard: [30, 190],
-    ciel: ['#7f9be0', '#39506a', 1.7], soleil: ['#a9c0ff', 1.5], nuages: ['#39446b', '#2c375c'],
+    ciel: ['#7f9be0', '#39506a', 1.7], soleil: ['#a9c0ff', 1.5], astre: [-24, 30, 4], ombre: 1,
+    nuages: ['#39446b', '#2c375c'], sol: 'herbe', ballons: false,
   },
 };
 
@@ -53,9 +66,10 @@ function creerCiel() {
  * et réapparaissent à l'horizon lorsqu'ils dépassent la caméra.
  */
 class Bande {
-  constructor(scene, geometrie, nombre, placer, { vitesse = 1, ombres = false, materiau = materiauDecor, zMin = -170, zMax = MONDE.zDisparition } = {}) {
-    Object.assign(this, { vitesse, zMax, longueur: zMax - zMin });
-    this.mesh = new THREE.InstancedMesh(geometrie, materiau, nombre);
+  /** @param modele nom du modèle, pour pouvoir passer à sa version enneigée */
+  constructor(scene, modele, nombre, placer, { vitesse = 1, ombres = false, materiau = materiauDecor, zMin = -170, zMax = MONDE.zDisparition } = {}) {
+    Object.assign(this, { modele, vitesse, zMax, longueur: zMax - zMin });
+    this.mesh = new THREE.InstancedMesh(MODELES[modele], materiau, nombre);
     this.mesh.castShadow = ombres;
     this.mesh.receiveShadow = ombres;
     // La courbure déplace les sommets : le tri par volume englobant serait faux.
@@ -95,12 +109,12 @@ export class Monde {
     this.creerLumieres(scene);
 
     // Sol : assez subdivisé pour que la courbure reste lisse
-    this.gazon = creerTextureSol();
-    this.gazon.repeat.set(256 / MOTIF.largeur, 256 / MOTIF.longueur);
+    this.textures = {}; // créées à la demande, une par type de sol
     const sol = new THREE.Mesh(
       new THREE.PlaneGeometry(256, 256, 64, 128).rotateX(-Math.PI / 2),
-      materiauToon({ map: this.gazon }),
+      materiauToon({ map: this.textureSol('herbe') }),
     );
+    this.sol = sol;
     sol.position.z = -100;
     sol.frustumCulled = false;
     sol.receiveShadow = true;
@@ -118,34 +132,44 @@ export class Monde {
     const FEUILLAGE = ['#ffffff', '#fff3d0', '#ffe9b8', '#e9f5e0'];
     const ombres = { ombres: true };
     this.bandes = [
-      new Bande(scene, MODELES.arbreRond, 40, poser(14, 60, 0.9, 1.6, FEUILLAGE), ombres),
-      new Bande(scene, MODELES.sapin, 40, poser(14, 60, 0.9, 1.7, FEUILLAGE), ombres),
-      new Bande(scene, MODELES.buisson, 40, poser(12, 40, 0.7, 1.4, FEUILLAGE), ombres),
-      new Bande(scene, MODELES.vache, 8, poser(15, 32, 0.9, 1.1), ombres),
-      new Bande(scene, MODELES.ferme, 3, poser(20, 36, 1.2, 1.5), ombres),
-      new Bande(scene, MODELES.colline, 14, (o) => {
+      new Bande(scene, 'arbreRond', 40, poser(14, 60, 0.9, 1.6, FEUILLAGE), ombres),
+      new Bande(scene, 'sapin', 40, poser(14, 60, 0.9, 1.7, FEUILLAGE), ombres),
+      new Bande(scene, 'buisson', 40, poser(12, 40, 0.7, 1.4, FEUILLAGE), ombres),
+      new Bande(scene, 'vache', 8, poser(15, 32, 0.9, 1.1), ombres),
+      new Bande(scene, 'ferme', 3, poser(20, 36, 1.2, 1.5), ombres),
+      new Bande(scene, 'colline', 14, (o) => {
         o.position.set(basCote(44, 80), -1, 0);
         o.scale.set(hasard(12, 20), hasard(5, 11), hasard(12, 20));
       }),
-      new Bande(scene, MODELES.touffe, 260, (o) => {
+      new Bande(scene, 'touffe', 260, (o) => {
         o.position.set(hasard(-26, 26), 0, 0);
         o.scale.setScalar(hasard(0.6, 1.3));
       }),
-      new Bande(scene, MODELES.fleur, 110, (o) => {
+      new Bande(scene, 'fleur', 110, (o) => {
         o.position.set(hasard(-24, 24), 0, 0);
         o.scale.setScalar(hasard(0.7, 1.2));
         return ['#ffffff', '#ff9ec4', '#ffe066', '#c9a5ff'][Math.floor(Math.random() * 4)];
       }),
-      new Bande(scene, MODELES.nuage, 22, (o) => {
+      new Bande(scene, 'nuage', 22, (o) => {
         o.position.set(hasard(-95, 95), hasard(17, 34), 0);
         const e = hasard(1, 2.2);
         o.scale.set(e, e * 0.7, e);
       }, { vitesse: 0.3, materiau: materiauNuage, zMin: -200, zMax: 20 }),
     ];
-    this.changerAmbiance('jour');
+    // Montgolfières : elles montent de l'horizon très loin, puis sortent par le haut de l'écran
+    const TOILES = ['#ff6b57', '#ffc53d', '#58b7f0', '#ff8fc0', '#8bd45a', '#b48cf2'];
+    this.ballons = new Bande(scene, 'montgolfiere', TOILES.length, (o) => {
+      o.position.set(basCote(8, 75), hasard(37, 47), 0);
+      o.rotation.y = hasard(0, 6);
+      o.scale.setScalar(hasard(1, 1.5));
+      return TOILES[Math.floor(Math.random() * TOILES.length)];
+    }, { vitesse: 0.05, zMin: -150, zMax: -48 });
+    this.bandes.push(this.ballons);
   }
 
-  /** Passe de la fin d'après-midi à la nuit, sans recompiler les matériaux. */
+  textureSol(nom) { return (this.textures[nom] ??= creerTextureSol(nom)); }
+
+  /** Ciel, lumière, sol et modèles d'un mode, sans recompiler les matériaux. */
   changerAmbiance(nom) {
     const a = AMBIANCES[nom], u = this.ciel.material.uniforms;
     for (const cle of ['haut', 'milieu', 'bas']) u[cle].value.set(a[cle]);
@@ -157,6 +181,20 @@ export class Monde {
     this.hemisphere.intensity = a.ciel[2];
     this.soleil.color.set(a.soleil[0]);
     this.soleil.intensity = a.soleil[1];
+    this.soleil.position.set(...a.astre);
+    this.soleil.shadow.intensity = a.ombre;
+    this.cadrerOmbres();
+
+    const hiver = a.sol === 'neige';
+    const texture = this.textureSol(a.sol);
+    texture.offset.copy(this.sol.material.map.offset);
+    this.sol.material.map = texture;
+    const modeles = hiver ? MODELES_HIVER : MODELES;
+    for (const b of this.bandes) {
+      b.mesh.geometry = modeles[b.modele];
+      if (b.modele === 'fleur') b.mesh.visible = !hiver;
+    }
+    this.ballons.mesh.visible = a.ballons;
     this.materiauNuage.color.set(a.nuages[0]);
     this.materiauNuage.emissive.set(a.nuages[1]);
   }
@@ -166,15 +204,17 @@ export class Monde {
     this.hemisphere = new THREE.HemisphereLight();
     scene.add(this.hemisphere);
     const soleil = this.soleil = new THREE.DirectionalLight();
-    soleil.position.set(-24, 30, 4); // à gauche, derrière le joueur : les façades visibles sont éclairées
     soleil.target.position.set(0, 0, -24);
     soleil.castShadow = true;
     soleil.shadow.mapSize.set(2048, 2048);
     soleil.shadow.normalBias = 0.06;
     soleil.shadow.radius = 3;
     scene.add(soleil, soleil.target);
+  }
 
-    // Cadre la carte d'ombres au plus juste sur la zone visible (au-delà, l'horizon cache le sol)
+  /** Ajuste la carte d'ombres à la zone visible (au-delà, l'horizon cache le sol). */
+  cadrerOmbres() {
+    const { soleil } = this;
     const camera = soleil.shadow.camera;
     camera.position.copy(soleil.position);
     camera.lookAt(soleil.target.position);
@@ -190,8 +230,19 @@ export class Monde {
     camera.updateProjectionMatrix();
   }
 
+  /** Dérive des montgolfières, même quand l'oiseau n'avance pas. */
+  animer(dt) {
+    const m = this.ballons.mesh.instanceMatrix.array;
+    for (let i = 12; i < m.length; i += 16) { // élément 12 = translation en x
+      m[i] += dt * 0.7;
+      if (m[i] > 80) m[i] -= 160;
+    }
+    this.ballons.mesh.instanceMatrix.needsUpdate = true;
+  }
+
   avancer(d) {
-    this.gazon.offset.y = (this.gazon.offset.y + d / MOTIF.longueur) % 1;
+    const { offset } = this.sol.material.map;
+    offset.y = (offset.y + d / MOTIF.longueur) % 1;
     for (const b of this.bandes) b.avancer(d);
   }
 }

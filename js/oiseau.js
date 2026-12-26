@@ -1,11 +1,11 @@
-// Le héros : un oiseau jaune tout rond et sa fusée rouge.
+// Le héros : un oiseau tout rond, sa fusée rouge et ses cosmétiques.
 import * as THREE from 'three';
 import { VOL } from './config.js';
+import { CATALOGUE } from './skins.js';
 import { amortir, borner, courber, fusionner, hasard, materiauLisere, piece } from './outils.js';
 
 const sphere = new THREE.SphereGeometry(1, 24, 18);
 const CUIR = '#7a4526', CUIR_FONCE = '#56301b', CUIVRE = '#c9793a', COUTURE = '#e3b57c';
-
 
 /** Disque sombre au bord légèrement fondu. */
 function textureOmbre() {
@@ -13,9 +13,9 @@ function textureOmbre() {
   toile.width = toile.height = 128;
   const ctx = toile.getContext('2d');
   const d = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  d.addColorStop(0, 'rgba(38,48,24,.72)');
-  d.addColorStop(0.72, 'rgba(38,48,24,.62)');
-  d.addColorStop(1, 'rgba(38,48,24,0)');
+  d.addColorStop(0, 'rgba(36,38,40,.72)');
+  d.addColorStop(0.72, 'rgba(36,38,40,.62)');
+  d.addColorStop(1, 'rgba(36,38,40,0)');
   ctx.fillStyle = d;
   ctx.fillRect(0, 0, 128, 128);
   const texture = new THREE.CanvasTexture(toile);
@@ -47,11 +47,13 @@ export class Oiseau {
     this.groupe.add(this.corps);
     scene.add(this.groupe);
     this.morceaux = new Map();
-    this.construire();
-    this.construireCasque();
-    this.construireFusee();
-    this.figer();
-    this.groupe.traverse((o) => { o.frustumCulled = false; });
+    this.matiere = materiauLisere({ vertexColors: true });
+    this.temps = 0;
+    this.turbo = false;
+    this.fumee = ['#fff1dc', '#ffffff'];
+    this.tousse = false;     // carburant presque épuisé
+    this.prochaineToux = 0;
+    this.rate = 0;           // durée restante du raté en cours
 
     // Repère de position : juste à la verticale, contrairement aux ombres du soleil.
     // L'oiseau ne projette donc pas d'ombre réelle, qui ferait double emploi.
@@ -75,9 +77,8 @@ export class Oiseau {
     );
     this.lueur.position.set(0, 0.06, 1);
     scene.add(this.lueur);
-    this.reglerTurbo(false);
+    this.habiller({ couleur: 'jaune', trainee: 'classique', casque: 'aviateur' });
 
-    this.temps = 0;
     this.virage = 0; // -1 (gauche) à 1 (droite)
     this.reserveParticules = 0;
     this.reinitialiser();
@@ -91,16 +92,36 @@ export class Oiseau {
 
   /** Fusionne les morceaux de chaque groupe : l'oiseau entier tient en quelques appels de rendu. */
   figer() {
-    const matiere = this.matiere = materiauLisere({ vertexColors: true });
-    for (const [parent, morceaux] of this.morceaux) parent.add(new THREE.Mesh(fusionner(morceaux), matiere));
+    for (const [parent, morceaux] of this.morceaux) parent.add(new THREE.Mesh(fusionner(morceaux), this.matiere));
     this.morceaux.clear();
+  }
+
+  /** Reconstruit l'oiseau avec une sélection du Hangar. */
+  habiller(skin) {
+    this.corps.traverse((o) => {
+      if (!o.isMesh || o.geometry === sphere) return;
+      o.geometry.dispose();
+    });
+    this.corps.clear();
+    this.skin = skin;
+    this.plumage = CATALOGUE.couleur.options[skin.couleur];
+    this.construire();
+    ({
+      aviateur: () => this.construireCasque(),
+      soleil: () => this.construireLunettesNoires(),
+      spatial: () => this.construireCasqueSpatial(),
+    })[skin.casque]();
+    this.construireFusee();
+    this.figer();
+    this.corps.traverse((o) => { o.frustumCulled = false; });
+    this.reglerApparence();
   }
 
   /** Corps ; l'avant de l'oiseau est orienté vers -z. */
   construire() {
-    const c = this.corps, JAUNE = '#ffd02e', ORANGE = '#ff8a1f';
-    this.ajouter(c, sphere, JAUNE, [0, 0, 0], [0.8, 0.76, 0.8]);
-    this.ajouter(c, sphere, '#fff0b0', [0, -0.17, -0.15], [0.6, 0.55, 0.64]);
+    const c = this.corps, { corps, ventre, plumes } = this.plumage, ORANGE = '#ff8a1f';
+    this.ajouter(c, sphere, corps, [0, 0, 0], [0.8, 0.76, 0.8]);
+    this.ajouter(c, sphere, ventre, [0, -0.17, -0.15], [0.6, 0.55, 0.64]);
     // Bec en deux parties
     this.ajouter(c, new THREE.ConeGeometry(0.21, 0.46, 12), ORANGE, [0, 0.05, -0.96], [1.15, 1, 0.75], [-Math.PI / 2, 0, 0]);
     this.ajouter(c, new THREE.ConeGeometry(0.15, 0.3, 12), '#e86d10', [0, -0.08, -0.88], [1.1, 1, 0.6], [-Math.PI / 2 - 0.15, 0, 0]);
@@ -113,14 +134,14 @@ export class Oiseau {
     }
     // Queue
     for (const a of [-0.45, 0, 0.45]) {
-      this.ajouter(c, sphere, '#f5b81c', [a * 0.55, -0.02, 0.88], [0.13, 0.08, 0.32], [0.35, a, 0]);
+      this.ajouter(c, sphere, plumes, [a * 0.55, -0.02, 0.88], [0.13, 0.08, 0.32], [0.35, a, 0]);
     }
     // Ailes : le pivot est à l'épaule pour un battement naturel
     this.ailes = [-1, 1].map((cote) => {
       const pivot = new THREE.Group();
       pivot.position.set(cote * 0.7, 0.08, 0);
       c.add(pivot);
-      this.ajouter(pivot, sphere, '#f7b51b', [cote * 0.36, 0, 0.06], [0.45, 0.09, 0.3], [0, cote * -0.25, 0]);
+      this.ajouter(pivot, sphere, plumes, [cote * 0.36, 0, 0.06], [0.45, 0.09, 0.3], [0, cote * -0.25, 0]);
       return { pivot, cote };
     });
   }
@@ -206,15 +227,72 @@ export class Oiseau {
     }
   }
 
-  /** Fusée du mode Turbo Rocket : flamme bleue, plus longue et plus dense. */
-  reglerTurbo(turbo) {
+  /** Trois plumes ébouriffées, quand aucun casque ne les cache. */
+  construireHouppette() {
+    for (const a of [-0.5, 0, 0.5]) {
+      this.ajouter(this.corps, new THREE.ConeGeometry(0.09, 0.4, 7), this.plumage.plumes,
+        [a * 0.24, 0.86, -0.25], [1, 1, 1], [-0.35, 0, -a]);
+    }
+  }
+
+  construireLunettesNoires() {
+    const c = this.corps, NOIR = '#201e28';
+    this.construireHouppette();
+    for (const s of [-1, 1]) {
+      const rot = [0.15, s * -0.45, 0];
+      this.ajouter(c, sphere, NOIR, [s * 0.37, 0.27, -0.77], [0.275, 0.225, 0.09], rot);
+      this.ajouter(c, sphere, '#4c5a86', [s * 0.37 - 0.06, 0.34, -0.845], [0.12, 0.055, 0.03], [0.15, s * -0.45, 0.35]);
+      // Branche qui file sur le côté de la tête
+      this.ajouter(c, new THREE.TorusGeometry(0.79, 0.03, 6, 20, 1.25), NOIR, [0, 0.3, 0.02], [0.99, 1, 1.6],
+        [Math.PI / 2, 0, s > 0 ? -1.1 : Math.PI - 0.15]);
+    }
+    this.ajouter(c, sphere, NOIR, [0, 0.31, -0.83], [0.14, 0.035, 0.04]);
+  }
+
+  /** Casque blanc ouvert devant, visière bleutée, écouteurs et antenne. */
+  construireCasqueSpatial() {
+    const c = this.corps, BLANC = '#f4f6fb', BLEU = '#3f8fe0';
+    const inclinaison = 0.5, ouverture = 1.38, R = 0.87;
+    this.ajouter(c, new THREE.SphereGeometry(R, 30, 14, 0, Math.PI * 2, 0, ouverture), BLANC, [0, 0, 0], [1, 1, 1], [inclinaison, 0, 0]);
+    const h = Math.cos(ouverture) * R;
+    this.ajouter(c, new THREE.TorusGeometry(Math.sin(ouverture) * R, 0.05, 8, 40), BLEU,
+      [0, Math.cos(inclinaison) * h, Math.sin(inclinaison) * h], [1, 1, 1], [Math.PI / 2 + inclinaison, 0, 0]);
+    for (const s of [-1, 1]) {
+      this.ajouter(c, new THREE.TorusGeometry(R + 0.005, 0.025, 6, 30, 2), BLEU, [s * 0.16, 0, 0], [1, 0.985, 1.4], [0, Math.PI / 2, 0.25]);
+      this.ajouter(c, new THREE.CylinderGeometry(0.17, 0.19, 0.12, 16), '#c3cad8', [s * 0.84, 0.24, -0.12], [1, 1, 1], [0, 0, Math.PI / 2]);
+      this.ajouter(c, new THREE.CylinderGeometry(0.09, 0.09, 0.15, 12), '#ff6b4a', [s * 0.85, 0.24, -0.12], [1, 1, 1], [0, 0, Math.PI / 2]);
+    }
+    this.ajouter(c, new THREE.CylinderGeometry(0.018, 0.018, 0.42, 6), '#9aa3b5', [0.52, 0.88, -0.05], [1, 1, 1], [0, 0, -0.35]);
+    this.ajouter(c, sphere, '#ff4f3d', [0.6, 1.1, -0.05], [0.07, 0.07, 0.07]);
+
+    const visiere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.93, 26, 12, 0, Math.PI * 2, 0, 0.86),
+      materiauLisere({ color: '#a8e4ff', emissive: '#5abcf0', emissiveIntensity: 0.3, transparent: true, opacity: 0.34, depthWrite: false }),
+    );
+    visiere.rotation.x = -1.22;
+    c.add(visiere);
+    this.ajouter(c, new THREE.CapsuleGeometry(0.022, 0.2, 3, 8), '#ffffff', [-0.38, 0.62, -0.62], [1, 1, 1], [-0.6, 0.3, -0.9]);
+  }
+
+  /** Mode Turbo Rocket : fusée plus puissante. En hiver, la fumée est teintée pour rester visible. */
+  reglerMode({ turbo = false, ambiance }) {
+    this.turbo = turbo;
+    this.fumee = ambiance === 'hiver' ? ['#c9b8dc', '#a9a6cf'] : ['#fff1dc', '#ffffff'];
+    this.reglerApparence();
+  }
+
+  /** Flamme et éclat selon le mode et la traînée choisie ; en Turbo, la flamme classique est bleue. */
+  reglerApparence() {
+    const { turbo } = this;
+    this.arcEnCiel = this.skin.trainee === 'arcenciel';
+    const bleue = this.skin.trainee === 'bleue' || (turbo && !this.arcEnCiel);
     this.puissance = turbo ? 1.55 : 1;
     this.lueur.visible = turbo;
     // Éclairci la nuit pour rester bien visible malgré la lumière tamisée
     if (turbo) this.matiere.color.setRGB(2, 1.75, 1.35); else this.matiere.color.set('#ffffff');
-    this.couleursFlamme = turbo ? ['#d9f6ff', '#2f7dff'] : ['#fff07a', '#ff6a1a'];
-    this.flammes[0].material.color.set(turbo ? '#3b8dff' : '#ff7a1a');
-    this.flammes[1].material.color.set(turbo ? '#e6fbff' : '#ffe36b');
+    this.couleursFlamme = bleue ? ['#d9f6ff', '#2f7dff'] : ['#fff07a', '#ff6a1a'];
+    this.flammes[0].material.color.set(bleue ? '#3b8dff' : '#ff7a1a');
+    this.flammes[1].material.color.set(bleue ? '#e6fbff' : '#ffe36b');
   }
 
   get x() { return this.groupe.position.x; }
@@ -223,6 +301,8 @@ export class Oiseau {
     this.cibleX = 0;
     this.vitesseChute = 0;
     this.virage = 0;
+    this.tousse = false;
+    this.rate = 0;
     this.groupe.position.set(0, VOL.altitude, 0);
     this.corps.rotation.set(0, this.corps.rotation.y, 0);
     for (const f of this.flammes) f.visible = true;
@@ -233,6 +313,12 @@ export class Oiseau {
     poussee *= this.puissance;
     this.phase = (this.phase || 0) + dt * battement;
     for (const { pivot, cote } of this.ailes) pivot.rotation.z = cote * (0.15 + Math.sin(this.phase) * 0.6) + this.virage * 0.35;
+    if (this.arcEnCiel) {
+      this.couleursFlamme = [this.teinteArc(0.68), this.teinteArc(0.55, 0.12)];
+      this.flammes[0].material.color.copy(this.couleursFlamme[1]);
+    }
+    if (poussee > 0) this.toussoter(dt);
+    if (this.rate > 0) poussee *= 0.25;
     this.flammes.forEach((f, i) => f.scale.set(1, 1, poussee * hasard(0.7, 1.15) * (i ? 0.9 : 1)));
     this.ombre.position.x = this.lueur.position.x = this.x;
     this.lueur.material.opacity = Math.min(poussee, 1) * hasard(0.5, 0.62);
@@ -241,12 +327,48 @@ export class Oiseau {
     if (poussee > 0) this.emettreTrainee(dt, poussee, vitesseMonde);
   }
 
+  teinteArc(clarte, avance = 0) {
+    return new THREE.Color().setHSL((this.temps * 0.55 + avance) % 1, 1, clarte);
+  }
+
+  /** Point de sortie et direction des gaz, dans le monde. */
+  tuyere() {
+    this.corps.updateWorldMatrix(true, true);
+    return {
+      point: this.flammes[0].localToWorld(new THREE.Vector3(0, 0, 0.25)),
+      direction: this.flammes[0].getWorldDirection(new THREE.Vector3()),
+    };
+  }
+
+  /** Réservoir presque vide : ratés irréguliers, chacun avec une bouffée de fumée sombre. */
+  toussoter(dt) {
+    this.rate = Math.max(this.rate - dt, 0);
+    if (!this.tousse) { this.prochaineToux = 0; return; }
+    this.prochaineToux -= dt;
+    if (this.prochaineToux > 0) return;
+    this.prochaineToux = hasard(0.45, 1.1);
+    this.rate = 0.16;
+    this.surToux?.();
+    const { point, direction } = this.tuyere();
+    for (let i = 0; i < 7; i++) {
+      const v = direction.clone().multiplyScalar(hasard(1, 3));
+      v.x += hasard(-0.9, 0.9);
+      v.y += hasard(0.6, 1.9);
+      this.particules.emettre(point, v, {
+        de: i % 2 ? '#2e2b30' : '#5a565c', vers: '#8d8990',
+        taille: hasard(0.09, 0.15), duree: hasard(0.5, 0.9), croissance: 2.4, opacite: 0.85,
+      });
+    }
+  }
+
   /** Flammes et fumée, avec un débit indépendant du nombre d'images par seconde. */
   emettreTrainee(dt, poussee, vitesseMonde) {
     this.reserveParticules += dt * 85 * poussee;
-    this.corps.updateWorldMatrix(true, true);
-    const tuyere = this.flammes[0].localToWorld(new THREE.Vector3(0, 0, 0.25));
-    const direction = this.flammes[0].getWorldDirection(new THREE.Vector3());
+    if (this.plumage.paillettes && Math.random() < dt * 9) {
+      const p = this.groupe.position.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.95));
+      this.particules.emettre(p, new THREE.Vector3(0, 0.6, 1), { de: '#fff6c0', vers: '#ffb81f', taille: 0.075, duree: 0.5 });
+    }
+    const { point, direction } = this.tuyere();
     while (this.reserveParticules > 1) {
       this.reserveParticules--;
       const fumee = Math.random() < 0.32;
@@ -254,8 +376,8 @@ export class Oiseau {
       v.x += hasard(-0.7, 0.7);
       v.y += hasard(-0.4, 0.4) + (fumee ? 1 : 0);
       v.z += vitesseMonde * 0.12;
-      this.particules.emettre(tuyere, v, fumee
-        ? { de: '#fff1dc', vers: '#ffffff', taille: hasard(0.07, 0.11), duree: hasard(0.5, 0.85), croissance: 3, opacite: 0.75 }
+      this.particules.emettre(point, v, fumee
+        ? { de: this.arcEnCiel ? this.teinteArc(0.75) : this.fumee[0], vers: this.arcEnCiel ? this.teinteArc(0.8) : this.fumee[1], taille: hasard(0.07, 0.11), duree: hasard(0.5, 0.85), croissance: 3, opacite: 0.75 }
         : { de: this.couleursFlamme[0], vers: this.couleursFlamme[1], taille: hasard(0.06, 0.12), duree: hasard(0.15, 0.32) });
     }
   }

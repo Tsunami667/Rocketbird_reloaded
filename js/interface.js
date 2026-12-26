@@ -1,9 +1,12 @@
 // Tout ce qui touche au DOM : écrans, compteurs, jauge, messages, classements.
 import { CARBURANT, CONFIG } from './config.js';
 import { lireTop } from './scores.js';
+import { CATALOGUE, estDebloque, lireSkin, lireStats } from './skins.js';
 
 const $ = (id) => document.getElementById(id);
 const metres = (n) => `${Math.floor(n).toLocaleString('fr-FR')} m`;
+
+const pluriel = (n, mot) => `${n.toLocaleString('fr-FR')} ${mot}${n > 1 ? 's' : ''}`;
 
 /** N'écrit dans la page que si le texte a changé (appelé à chaque image). */
 function ecrire(element, texte) {
@@ -58,6 +61,11 @@ export class Interface {
     this.boutonJouer = $('btn-jouer');
     this.boutonRejouer = $('btn-rejouer');
     this.boutonMenu = $('btn-menu');
+    $('btn-hangar').addEventListener('click', () => this.ouvrirHangar());
+    $('btn-hangar-retour').addEventListener('click', () => {
+      this.changerEtat('accueil');
+      $('btn-hangar').focus({ preventScroll: true });
+    });
     this.boutonPause = $('btn-pause');
     this.boutonReprendre = $('btn-reprendre');
     this.boutonRecommencer = $('btn-recommencer');
@@ -121,6 +129,49 @@ export class Interface {
     ecrire($('record'), metres(lireTop(mode)[0]?.distance ?? 0));
   }
 
+  // ---------- Hangar ----------
+
+  surSkin(surChoix) { this.choisirSkin = surChoix; }
+
+  ouvrirHangar() {
+    const stats = lireStats(), skin = lireSkin();
+    ecrire($('hangar-stats'), `${pluriel(stats.etoiles, 'étoile')}, record ${metres(stats.distance)}`);
+    $('hangar-rayons').replaceChildren(...Object.entries(CATALOGUE).map(([type, { titre, options }]) => {
+      const rayon = document.createElement('fieldset');
+      rayon.className = 'rayon';
+      const legende = document.createElement('legend');
+      legende.textContent = titre;
+      rayon.append(legende, ...Object.entries(options).map(([id, option]) => {
+        const libre = estDebloque(option, stats);
+        const etiquette = document.createElement('label');
+        etiquette.className = 'choix-skin';
+        const radio = document.createElement('input');
+        Object.assign(radio, { type: 'radio', name: `skin-${type}`, value: id, checked: skin[type] === id, disabled: !libre });
+        radio.addEventListener('change', () => {
+          skin[type] = id;
+          this.choisirSkin({ ...skin });
+        });
+        const carte = document.createElement('span');
+        const pastille = document.createElement('i');
+        pastille.style.background = option.pastille;
+        const nom = document.createElement('b');
+        nom.textContent = option.nom;
+        carte.append(pastille, nom);
+        if (!libre) {
+          const condition = document.createElement('small');
+          condition.textContent = option.etoiles ? `${option.etoiles} ★` : metres(option.distance);
+          etiquette.title = option.etoiles ? `${option.etoiles} étoiles au total` : `Parcourir ${metres(option.distance)} en une partie`;
+          carte.append(condition);
+        }
+        etiquette.append(radio, carte);
+        return etiquette;
+      }));
+      return rayon;
+    }));
+    this.changerEtat('hangar');
+    $('btn-hangar-retour').focus({ preventScroll: true });
+  }
+
   ouvrirTop() {
     creerChoixModes($('top-modes'), 'top-mode', this.mode, (id) => remplirTop($('top-liste'), id));
     remplirTop($('top-liste'), this.mode);
@@ -131,7 +182,7 @@ export class Interface {
   pret() {
     this.boutonJouer.disabled = false;
     this.boutonJouer.textContent = 'Jouer';
-    $('btn-top').disabled = false;
+    $('btn-top').disabled = $('btn-hangar').disabled = false;
     this.boutonJouer.focus({ preventScroll: true });
   }
 
@@ -145,6 +196,7 @@ export class Interface {
     $('jauge-niveau').style.transform = `scaleX(${carburant / CARBURANT.max})`;
     const jauge = $('carburant');
     jauge.classList.toggle('bas', carburant <= CARBURANT.seuilBas);
+    jauge.classList.toggle('presque-vide', carburant < CARBURANT.seuilToux);
     jauge.style.setProperty('--teinte', teinteCarburant(carburant));
     jauge.setAttribute('aria-valuenow', Math.round(carburant));
   }
@@ -183,11 +235,14 @@ export class Interface {
     );
   }
 
-  afficherFin({ choc, distance, rang, mode }) {
+  afficherFin({ choc, distance, rang, mode, etoiles, debloques }) {
     ecrire($('fin-cause'), choc ? 'Vous avez percuté un obstacle.' : 'Plus une goutte de carburant.');
     ecrire($('fin-distance'), metres(distance));
     ecrire($('fin-detail'), rang === 1 ? 'Nouveau record !'
       : rang ? `${rang}e de votre Top 10` : 'Pas dans le Top 10 cette fois.');
+    ecrire($('fin-etoiles'), debloques.length ? `Débloqué au Hangar : ${debloques.join(', ')}`
+      : `${pluriel(etoiles, 'étoile')} (${lireStats().etoiles} au total)`);
+    $('fin-etoiles').classList.toggle('deblocage', debloques.length > 0);
     ecrire($('fin-top-titre'), `Top 10 ${CONFIG[mode].nom}`);
     remplirTop($('fin-liste'), mode, rang);
     this.afficherRecord(mode);

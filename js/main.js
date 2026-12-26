@@ -8,11 +8,13 @@ import { Oiseau } from './oiseau.js';
 import { amortir } from './outils.js';
 import { Parcours } from './parcours.js';
 import { Particules } from './particules.js';
+import { Neige } from './neige.js';
 import { Pluie } from './pluie.js';
 import { Vent } from './vent.js';
 import {
   ajouterAuTop, enregistrerMode, enregistrerMuet, enregistrerSensibilite, lireMode, lireMuet, lireSensibilite, lireTop,
 } from './scores.js';
+import { cumuler, enregistrerSkin, lireSkin } from './skins.js';
 import { Sons } from './sons.js';
 
 const FOV_MAX = 58;      // champ de vision vertical, en degrés
@@ -44,6 +46,7 @@ class Jeu {
     this.oiseau = new Oiseau(this.scene, this.particules);
     this.parcours = new Parcours(this.scene);
     this.pluie = new Pluie(this.scene);
+    this.neige = new Neige(this.scene);
     this.vent = new Vent(this.scene);
     this.vitesse = 0;
     this.elan = 0;      // de 0 (vitesse de départ) à 1 (vitesse maximale)
@@ -71,6 +74,13 @@ class Jeu {
       this.sons.debloquer();
       this.sons.reglerMuet(muet);
       enregistrerMuet(muet);
+    });
+    this.oiseau.surToux = () => this.sons.toux();
+    this.oiseau.habiller(lireSkin());
+    // L'oiseau de l'accueil sert d'aperçu : il change dès le choix
+    this.interface.surSkin((skin) => {
+      this.oiseau.habiller(skin);
+      enregistrerSkin(skin);
     });
     this.controles.sensibilite = lireSensibilite();
     this.interface.surSensibilite(this.controles.sensibilite, (s) => {
@@ -114,10 +124,10 @@ class Jeu {
   choisirMode(id) {
     this.idMode = id;
     this.mode = CONFIG[id];
-    const nuit = Boolean(this.mode.nuit);
-    this.monde.changerAmbiance(nuit ? 'nuit' : 'jour');
-    this.pluie.active = nuit;
-    this.oiseau.reglerTurbo(nuit);
+    this.monde.changerAmbiance(this.mode.ambiance);
+    this.pluie.active = this.mode.precipitation === 'pluie';
+    this.neige.active = this.mode.precipitation === 'neige';
+    this.oiseau.reglerMode(this.mode);
     this.interface.afficherRecord(id);
   }
 
@@ -158,6 +168,7 @@ class Jeu {
     this.vitesse = this.mode.baseSpeed;
     this.elan = 0;
     this.aBouge = false;
+    this.etoiles = 0;
     this.secousse = 0;
     this.recordABattre = lireTop(this.idMode)[0]?.distance ?? 0;
     this.interface.masquerBandeau();
@@ -226,7 +237,9 @@ class Jeu {
 
   /** Une partie abandonnée depuis la pause compte aussi pour le Top 10. */
   classer() {
-    ajouterAuTop(this.idMode, Math.floor(this.distance));
+    const distance = Math.floor(this.distance);
+    cumuler(this.etoiles, distance);
+    ajouterAuTop(this.idMode, distance);
     this.interface.afficherRecord(this.idMode);
   }
 
@@ -280,6 +293,8 @@ class Jeu {
     this.particules.actualiser(dt);
     this.vent.actualiser(dt, this.vitesse, this.etat === 'jeu' ? 0.35 + this.elan * 0.65 : 0, this.camera.position.x);
     this.pluie.actualiser(dt, this.vitesse, this.camera.position.x);
+    this.neige.actualiser(dt, this.vitesse, this.camera.position.x);
+    this.monde.animer(dt);
     this.cadrer(dt);
     this.monde.ciel.position.copy(this.camera.position);
     this.rendu.render(this.scene, this.camera);
@@ -305,7 +320,7 @@ class Jeu {
     this.elan = difficulte;
     const d = this.vitesse * dt;
     this.distance += d;
-    this.sons.ambiance(true, difficulte, this.mode.nuit);
+    this.sons.ambiance(true, difficulte, this.mode.precipitation === 'pluie');
     if (this.recordABattre && this.distance > this.recordABattre) this.feterRecord();
 
     const { axe, glisse } = this.controles.lire(dt);
@@ -321,10 +336,12 @@ class Jeu {
     for (const position of etoiles) {
       this.carburant += starFuelGain;
       this.particules.eclater(position, 20, ['#ffd84a', '#ffbf1f', '#fff3b0'], 7);
+      this.etoiles++;
       this.interface.signalerEtoile();
       this.sons.etoile();
     }
     this.carburant = THREE.MathUtils.clamp(this.carburant, 0, CARBURANT.max);
+    this.oiseau.tousse = this.carburant < CARBURANT.seuilToux;
     this.interface.actualiser(this.distance, this.carburant);
 
     if (choc) this.perdre(true);
@@ -348,8 +365,10 @@ class Jeu {
     this.tempsChute += dt;
     if (this.etat === 'chute' && this.tempsChute > DUREE_CHUTE) {
       const distance = Math.floor(this.distance);
+      // Avant le classement : les déblocages se jugent par rapport à l'ancien record
+      const debloques = cumuler(this.etoiles, distance);
       const rang = ajouterAuTop(this.idMode, distance);
-      this.interface.afficherFin({ choc: this.choc, distance, rang, mode: this.idMode });
+      this.interface.afficherFin({ choc: this.choc, distance, rang, mode: this.idMode, etoiles: this.etoiles, debloques });
       this.etat = 'fin';
     }
   }

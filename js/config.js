@@ -11,33 +11,34 @@
  *  obstacleDensity   1 = normal ; joue sur le nombre d'obstacles et l'écart entre rangées
  *  corridorMargin    espace libre garanti de chaque côté de l'oiseau
  *  corridorShift     ampleur des détours imposés (à garder sous 0.8 pour rester faisable)
+ *  ambiance          décor et lumière du mode (voir AMBIANCES dans monde.js)
+ *  precipitation     'neige' ou 'pluie' ; turbo : fusée plus puissante à flamme bleue
  *  riskyStars        part des étoiles posées au ras d'un obstacle
  */
 export const CONFIG = {
   facile: {
-    nom: 'Facile',
+    nom: 'Facile', ambiance: 'jour',
     baseSpeed: 14, maxSpeed: 32, accelerationRate: 0.6,
     fuelDrainRate: 1.6, starFuelGain: 14, starSpawnRate: 0.58,
     obstacleDensity: 0.7, corridorMargin: 1.5, corridorShift: 0.45, riskyStars: 0.2,
   },
   normal: {
-    nom: 'Normal',
+    nom: 'Normal', ambiance: 'doree',
     baseSpeed: 18, maxSpeed: 44, accelerationRate: 1,
     fuelDrainRate: 2.5, starFuelGain: 13, starSpawnRate: 0.58,
     obstacleDensity: 1, corridorMargin: 1.1, corridorShift: 0.55, riskyStars: 0.4,
   },
   difficile: {
-    nom: 'Difficile',
+    nom: 'Difficile', ambiance: 'hiver', precipitation: 'neige',
     baseSpeed: 23, maxSpeed: 53, accelerationRate: 1.5,
     fuelDrainRate: 3, starFuelGain: 13, starSpawnRate: 0.55,
     obstacleDensity: 1.2, corridorMargin: 0.95, corridorShift: 0.6, riskyStars: 0.5,
   },
   turbo: {
-    nom: 'Turbo Rocket',
+    nom: 'Turbo Rocket', ambiance: 'nuit', precipitation: 'pluie', turbo: true,
     baseSpeed: 26, maxSpeed: 60, accelerationRate: 2.4,
     fuelDrainRate: 3.3, starFuelGain: 13, starSpawnRate: 0.58,
     obstacleDensity: 1.35, corridorMargin: 0.85, corridorShift: 0.68, riskyStars: 0.6,
-    nuit: true, // ambiance nuit et pluie, fusée à flamme bleue
   },
 };
 export const MODE_DEFAUT = 'normal';
@@ -61,7 +62,8 @@ export const VOL = {
 export const CARBURANT = {
   max: 100,
   facteurVitesseMax: 2, // la consommation est doublée à la vitesse maximale
-  seuilBas: 25,
+  seuilBas: 25,         // la jauge devient rouge
+  seuilToux: 20,        // la fusée toussote et l'icône clignote
 };
 
 export const TAILLE_TOP = 10;
@@ -70,6 +72,9 @@ export const STOCKAGE = {
   mode: 'rocketbird.mode',
   sensibilite: 'rocketbird.sensibilite',
   muet: 'rocketbird.muet',
+  etoiles: 'rocketbird.etoiles',      // total attrapé, toutes parties confondues
+  meilleure: 'rocketbird.meilleure',  // meilleure distance, tous modes confondus
+  skin: 'rocketbird.skin',
   ancienRecord: 'rocketbird.distance', // record unique des versions précédentes
 };
 

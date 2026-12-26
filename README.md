@@ -4,12 +4,12 @@ Jeu 3D pour navigateur inspiré du classique mobile RocketBird : un petit oiseau
 
 ## Modes de jeu
 
-| Mode | Vitesse (m/s) | Particularités |
-| --- | --- | --- |
-| Facile | 14 à 32 | Peu d'obstacles, carburant généreux |
-| Normal | 18 à 44 | L'équilibre de base |
-| Difficile | 23 à 53 | Parcours dense, carburant serré |
-| Turbo Rocket | 26 à 60 | Nuit et pluie, accélération brutale, passages étroits |
+| Mode | Vitesse (m/s) | Ambiance | Particularités |
+| --- | --- | --- | --- |
+| Facile | 14 à 32 | Plein soleil | Peu d'obstacles, carburant généreux |
+| Normal | 18 à 44 | Fin d'après-midi dorée | L'équilibre de base |
+| Difficile | 23 à 53 | Crépuscule d'hiver, neige | Parcours dense, carburant serré |
+| Turbo Rocket | 26 à 60 | Nuit et pluie | Accélération brutale, passages étroits |
 
 La vitesse augmente avec la distance parcourue, jusqu'au plafond du mode.
 
@@ -19,6 +19,10 @@ La vitesse augmente avec la distance parcourue, jusqu'au plafond du mode.
 - Chaque étoile rend du carburant. Seule la distance parcourue compte.
 - La partie s'arrête au premier obstacle touché ou quand la jauge est vide.
 - Les 10 meilleures distances de chaque mode sont conservées dans le navigateur (`localStorage`).
+
+## Hangar
+
+Des couleurs d'oiseau, des traînées et des casques se débloquent avec le total d'étoiles attrapées ou la meilleure distance. Le catalogue et les conditions sont dans `js/skins.js`.
 
 ## Contrôles
 
@@ -70,7 +74,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=11` (`?v=12`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=12` (`?v=13`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 
@@ -104,7 +108,9 @@ js/modeles.js       Modèles low-poly
 js/particules.js    Flammes, fumée, éclats
 js/sons.js          Sons synthétisés (Web Audio) et mode muet
 js/vent.js          Lignes de vent liées à la vitesse
+js/neige.js         Flocons du mode Difficile
 js/pluie.js         Pluie du mode Turbo Rocket
+js/skins.js         Hangar : cosmétiques et déblocages
 js/scores.js        Top 10 par mode et préférences enregistrées
 js/interface.js     Compteurs, jauge, écrans, classements
 js/outils.js        Courbure du monde (vertex shader) et matériaux cartoon

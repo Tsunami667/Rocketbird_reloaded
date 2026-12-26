@@ -90,6 +90,8 @@ export class Sons {
     this.note(620, 0.03, 0.3, { volume: 0.18, vers: 180 });
   }
 
+  toux() { this.note(130, 0, 0.09, { forme: 'square', volume: 0.12, vers: 60 }); }
+
   panne() { this.note(420, 0, 0.8, { volume: 0.22, vers: 90 }); }
 
   record() { [659, 784, 988, 1319].forEach((f, i) => this.note(f, i * 0.09, 0.25, { volume: 0.2 })); }

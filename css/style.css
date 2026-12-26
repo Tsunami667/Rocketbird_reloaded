@@ -143,9 +143,9 @@ html, body {
   transform-origin: left;
 }
 .carburant.bas .jauge { animation: alerte .45s infinite alternate ease-in-out; }
-.carburant.bas .flamme { animation: alerte-flamme .45s infinite alternate ease-in-out; }
+.carburant.presque-vide .flamme { animation: alerte-flamme .28s infinite alternate ease-in-out; }
 @keyframes alerte { to { border-color: #ff5a45; box-shadow: 0 0 0 4px rgb(255 90 69 / .5); } }
-@keyframes alerte-flamme { to { transform: scale(1.2); } }
+@keyframes alerte-flamme { from { transform: scale(.92); opacity: .35; } to { transform: scale(1.3); opacity: 1; } }
 
 #message {
   position: absolute;
@@ -189,6 +189,7 @@ html, body {
 }
 [data-etat="accueil"] #ecran-accueil,
 [data-etat="scores"] #ecran-scores,
+[data-etat="hangar"] #ecran-hangar,
 [data-etat="pause"] #ecran-pause,
 [data-etat="fin"] #ecran-fin { display: flex; }
 
@@ -263,7 +264,49 @@ kbd {
 .bouton:active { transform: translateY(4px); box-shadow: 0 1px 0 #dd9d12; }
 .bouton:focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
 .bouton:disabled { background: #e6dcc0; box-shadow: 0 5px 0 #cdbf98; cursor: default; }
+#btn-jouer:disabled { font-size: 16px; padding: 8px 10px; }
 #btn-retour { align-self: flex-start; }
+
+/* Hangar */
+#hangar-rayons { display: grid; gap: clamp(5px, 2vh, 12px); }
+.rayon { display: flex; gap: 7px; min-width: 0; padding: 0; border: 0; }
+.rayon legend { float: left; width: 68px; align-self: center; font-size: 15px; font-weight: 700; }
+.choix-skin { position: relative; flex: 1; min-width: 0; cursor: pointer; touch-action: manipulation; }
+.choix-skin input { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
+.choix-skin span {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 7px;
+  height: 100%;
+  min-height: 48px;
+  padding: 4px 7px;
+  border: 3px solid #e6d5a6;
+  border-radius: 13px;
+  background: #fff;
+  line-height: 1.05;
+}
+.choix-skin i { grid-row: 1 / span 2; width: 22px; height: 22px; border: 2px solid var(--encre); border-radius: 50%; }
+.choix-skin b { grid-row: 1 / span 2; font-size: 14px; font-weight: 600; }
+.choix-skin small { white-space: nowrap; font-size: 12.5px; font-weight: 600; color: #7d6248; }
+.choix-skin small, .choix-skin b:has(+ small) { grid-row: auto; grid-column: 2; }
+.choix-skin input:checked + span { border-color: var(--encre); background: var(--jaune); }
+.choix-skin input:focus-visible + span { outline: 3px solid var(--encre); outline-offset: 2px; }
+.choix-skin input:disabled + span { background: #f1e8cf; border-style: dashed; }
+.choix-skin input:disabled + span i { opacity: .45; }
+.choix-skin:has(input:disabled) { cursor: not-allowed; }
+.aide.deblocage { padding: 3px 10px; border-radius: 9px; background: #dff3cf; color: #2c6b22; font-weight: 600; }
+
+/* Petits téléphones : panneau plus large, cartes plus compactes */
+@media (max-width: 800px) {
+  #ecran-hangar { width: 68vw; }
+  .rayon { gap: 6px; }
+  .rayon legend { width: 54px; font-size: 13px; }
+  .choix-skin span { column-gap: 5px; padding: 4px 5px; }
+  .choix-skin i { width: 17px; height: 17px; }
+  .choix-skin b { font-size: 12.5px; }
+  .choix-skin small { font-size: 11.5px; }
+}
 
 /* Pause : petite modale centrée, le jeu figé reste visible derrière un voile */
 #ecran-pause {
@@ -323,4 +366,4 @@ kbd {
 @keyframes pivoter { 0%, 25% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
 /* La même requête est utilisée dans main.js pour mettre le jeu en pause */
 @media (orientation: portrait) and (pointer: coarse) { #ecran-rotation { display: flex; } }
-@media (prefers-reduced-motion: reduce) { .telephone, .carburant.bas .jauge, .carburant.bas .flamme { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .telephone, .carburant.bas .jauge, .carburant.presque-vide .flamme { animation: none; } }
