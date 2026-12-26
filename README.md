@@ -24,6 +24,10 @@ La vitesse augmente avec la distance parcourue, jusqu'au plafond du mode.
 
 Des couleurs d'oiseau, des fusées, des traînées et des casques se débloquent avec le total d'étoiles attrapées ou la meilleure distance. Le catalogue et les conditions sont dans `js/skins.js`, les formes et les effets dans `js/oiseau.js`. Toucher un élément verrouillé le montre sur l'oiseau sans l'équiper. Un élément gagné reste acquis, même si sa condition change ensuite.
 
+## Trophées
+
+Dix défis, suivis pendant la partie et enregistrés dans le navigateur. Pour en ajouter un, complétez la liste `DEFIS` de `js/defis.js`.
+
 ## Contrôles
 
 Les trois fonctionnent en même temps. Le curseur **Sensibilité** de l'accueil règle le gyroscope et le tactile.
@@ -74,7 +78,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=14` (`?v=15`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=15` (`?v=16`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 
@@ -96,7 +100,8 @@ En cas de refus, le jeu se pilote au doigt. Pour que Safari repose la question, 
 ```
 index.html          Structure de la page et import de Three.js
 css/style.css       Interface et écrans
-manifest.webmanifest  Mode appli (écran d'accueil), avec icones/
+manifest.json       Mode appli (écran d'accueil)
+icon.png            Icône de l'appli et de l'onglet
 js/main.js          Boucle de jeu, états, caméra
 js/config.js        Tous les réglages, dont CONFIG : les paramètres des 4 modes
 js/controles.js     Gyroscope, tactile, clavier
@@ -110,6 +115,7 @@ js/sons.js          Sons synthétisés (Web Audio) et mode muet
 js/vent.js          Lignes de vent liées à la vitesse
 js/neige.js         Flocons du mode Difficile
 js/pluie.js         Pluie du mode Turbo Rocket
+js/defis.js         Défis, progression et trophées
 js/skins.js         Hangar : cosmétiques et déblocages
 js/scores.js        Top 10 par mode et préférences enregistrées
 js/interface.js     Compteurs, jauge, écrans, classements

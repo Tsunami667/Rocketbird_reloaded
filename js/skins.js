@@ -1,6 +1,6 @@
 // Cosmétiques du Hangar : catalogue, conditions de déblocage et sélection.
 import { CONFIG, STOCKAGE } from './config.js';
-import { ecrire, lire, lireTop } from './scores.js';
+import { ecrire, lire, lireJson, lireTop } from './scores.js';
 
 const BEC = ['#ff8a1f', '#e86d10'];
 
@@ -60,10 +60,6 @@ export const CATALOGUE = {
 
 const conditionRemplie = ({ etoiles = 0, distance = 0 }, stats) =>
   stats.etoiles >= etoiles && stats.distance >= distance;
-
-function lireJson(cle, defaut) {
-  try { return JSON.parse(lire(cle)) ?? defaut; } catch { return defaut; } // donnée illisible
-}
 
 export function lireStats() {
   const nombre = (cle) => Math.max(0, Math.floor(Number(lire(cle)) || 0));

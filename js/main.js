@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CARBURANT, CONFIG, MONDE } from './config.js';
 import { Controles } from './controles.js';
+import { Defis } from './defis.js';
 import { Interface } from './interface.js';
 import { Monde } from './monde.js';
 import { Oiseau } from './oiseau.js';
@@ -39,7 +40,8 @@ class Jeu {
     this.positionCamera = new THREE.Vector3(); // sans la secousse, qui s'ajoute au dernier moment
     this.secousse = 0;
 
-    this.interface = new Interface();
+    this.defis = new Defis();
+    this.interface = new Interface(this.defis);
     this.controles = new Controles(toile);
     this.monde = new Monde(this.scene);
     this.particules = new Particules(this.scene);
@@ -173,6 +175,8 @@ class Jeu {
     this.elan = 0;
     this.aBouge = false;
     this.etoiles = 0;
+    this.sauvetages = 0; // étoiles prises juste avant la panne sèche
+    this.defis.commencer();
     this.secousse = 0;
     this.recordABattre = lireTop(this.idMode)[0]?.distance ?? 0;
     this.interface.masquerBandeau();
@@ -244,6 +248,7 @@ class Jeu {
     const distance = Math.floor(this.distance);
     cumuler(this.etoiles, distance);
     ajouterAuTop(this.idMode, distance);
+    this.annoncerTrophees(this.defis.terminer(this.partie));
     this.interface.afficherRecord(this.idMode);
   }
 
@@ -338,6 +343,7 @@ class Jeu {
 
     this.carburant -= fuelDrainRate * THREE.MathUtils.lerp(1, CARBURANT.facteurVitesseMax, difficulte) * dt;
     for (const position of etoiles) {
+      if (this.carburant < CARBURANT.seuilSauvetage) this.sauvetages++;
       this.carburant += starFuelGain;
       this.particules.eclater(position, 20, ['#ffd84a', '#ffbf1f', '#fff3b0'], 7);
       this.etoiles++;
@@ -348,8 +354,21 @@ class Jeu {
     this.oiseau.tousse = this.carburant < CARBURANT.seuilToux;
     this.interface.actualiser(this.distance, this.carburant);
 
+    this.annoncerTrophees(this.defis.suivre(this.partie));
+
     if (choc) this.perdre(true);
     else if (this.carburant <= 0) this.perdre(false);
+  }
+
+  /** Partie en cours, telle que les défis la mesurent. */
+  get partie() {
+    return { mode: this.idMode, distance: Math.floor(this.distance), etoiles: this.etoiles, sauvetages: this.sauvetages };
+  }
+
+  annoncerTrophees(noms) {
+    if (!noms.length) return;
+    for (const nom of noms) this.interface.annoncerTrophee(nom);
+    this.sons.trophee();
   }
 
   /** Une seule fois par partie, et seulement s'il y avait un record à battre. */
@@ -373,6 +392,7 @@ class Jeu {
       const debloques = cumuler(this.etoiles, distance);
       const rang = ajouterAuTop(this.idMode, distance);
       this.interface.afficherFin({ choc: this.choc, distance, rang, mode: this.idMode, etoiles: this.etoiles, debloques });
+      this.annoncerTrophees(this.defis.terminer(this.partie));
       this.etat = 'fin';
     }
   }

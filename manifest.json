@@ -1,0 +1,18 @@
+{
+  "name": "RocketBird Reloaded",
+  "short_name": "RocketBird",
+  "description": "Un petit oiseau, une fusée et une planète pleine d'obstacles.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#4fb4f0",
+  "theme_color": "#4fb4f0",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

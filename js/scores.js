@@ -11,6 +11,10 @@ export function ecrire(cle, valeur) {
   try { localStorage.setItem(cle, String(valeur)); } catch { /* ignoré */ }
 }
 
+export function lireJson(cle, defaut) {
+  try { return JSON.parse(lire(cle)) ?? defaut; } catch { return defaut; } // donnée illisible
+}
+
 /** @returns {{distance: number, date: number|null}[]} du meilleur au moins bon */
 export function lireTop(mode) {
   const brut = lire(STOCKAGE.top + mode);

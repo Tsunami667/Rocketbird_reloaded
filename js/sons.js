@@ -96,6 +96,8 @@ export class Sons {
 
   record() { [659, 784, 988, 1319].forEach((f, i) => this.note(f, i * 0.09, 0.25, { volume: 0.2 })); }
 
+  trophee() { [784, 1047, 1568].forEach((f, i) => this.note(f, i * 0.11, 0.3, { volume: 0.16 })); }
+
   decompte() { this.note(520, 0, 0.12, { volume: 0.2 }); }
 
   depart() { this.note(880, 0, 0.25, { volume: 0.22 }); }

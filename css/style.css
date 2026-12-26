@@ -115,7 +115,8 @@ html, body {
 
 /* La pause fige aussi les animations de l'interface */
 [data-etat="pause"] #hud *, [data-etat="decompte"] #hud *,
-[data-etat="pause"] #bandeau-record, [data-etat="decompte"] #bandeau-record { animation-play-state: paused !important; }
+[data-etat="pause"] #bandeau-record, [data-etat="decompte"] #bandeau-record,
+[data-etat="pause"] #toast, [data-etat="decompte"] #toast { animation-play-state: paused !important; }
 
 .compteur { color: #fff; text-shadow: var(--contour); line-height: 1.1; }
 .compteur.droite { text-align: right; }
@@ -190,6 +191,7 @@ html, body {
 [data-etat="accueil"] #ecran-accueil,
 [data-etat="scores"] #ecran-scores,
 [data-etat="hangar"] #ecran-hangar,
+[data-etat="trophees"] #ecran-trophees,
 [data-etat="pause"] #ecran-pause,
 [data-etat="fin"] #ecran-fin { display: flex; }
 
@@ -268,7 +270,7 @@ kbd {
 #btn-retour { align-self: flex-start; }
 
 /* Hangar */
-#ecran-hangar { width: min(560px, 62vw); }
+#ecran-hangar, #ecran-trophees { width: min(560px, 62vw); }
 #hangar-onglets { display: flex; gap: 6px; }
 #hangar-onglets button {
   flex: 1;
@@ -328,9 +330,9 @@ kbd {
 /* Verrouillé mais montré sur l'oiseau */
 .choix-skin.verrouille input:checked + span { background: #fff; border-color: var(--encre); }
 .choix-skin.verrouille input:checked + span i { opacity: 1; }
-/* Pastille : de nouveaux éléments attendent au Hangar */
-#btn-hangar { position: relative; }
-#btn-hangar.nouveautes::after {
+/* Pastille : du nouveau au Hangar ou dans les trophées */
+#btn-hangar, #btn-trophees { position: relative; }
+.bouton.nouveautes::after {
   content: '';
   position: absolute;
   top: -3px;
@@ -343,9 +345,83 @@ kbd {
 }
 .aide.deblocage { padding: 3px 10px; border-radius: 9px; background: #dff3cf; color: #2c6b22; font-weight: 600; }
 
+/* Trophées */
+#ecran-accueil { width: min(560px, 61vw); }
+#btn-trophees { display: flex; align-items: center; justify-content: center; gap: 6px; }
+#btn-trophees svg { width: 24px; height: 24px; }
+.coupe { fill: #ffc21f; stroke: var(--encre); stroke-width: 2.2; stroke-linejoin: round; }
+.anses { fill: none; stroke: var(--encre); stroke-width: 2.6; stroke-linecap: round; }
+#trophees-liste {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  min-height: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#trophees-liste:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
+.trophee {
+  display: grid;
+  grid-template: auto 1fr auto / 28px minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 6px 10px 7px 8px;
+  border: 3px dashed #e6d5a6;
+  border-radius: 13px;
+  background: #f1e8cf;
+  line-height: 1.15;
+}
+.trophee.gagne { border: 3px solid var(--encre); background: #fff; }
+.trophee svg { grid-row: 1 / span 3; width: 28px; height: 28px; }
+.trophee:not(.gagne) .coupe { fill: #d9ccab; }
+.trophee:not(.gagne) svg { opacity: .55; }
+.trophee b { grid-column: 2 / span 2; font-size: 15px; font-weight: 700; }
+.trophee .consigne { grid-column: 2 / span 2; font-size: 13px; color: #6d533b; }
+.progression { height: 9px; margin-top: 3px; border: 2px solid var(--encre); border-radius: 5px; background: #fff; overflow: hidden; }
+.progression i { display: block; height: 100%; background: var(--jaune); }
+.gagne .progression i { background: #6cc24a; }
+.statut { margin-top: 3px; font-size: 12px; font-weight: 600; color: #6d533b; font-variant-numeric: tabular-nums; }
+.gagne .statut { color: #2c6b22; }
+
+/* Annonce d'un trophée, en haut à droite : ni la piste ni le panneau de fin ne sont masqués */
+#toast {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--bord-h) + 62px);
+  right: var(--bord-d);
+  display: grid;
+  grid-template-columns: 28px auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 5px 13px 6px 9px;
+  border: 3px solid var(--encre);
+  border-radius: 15px;
+  background: var(--creme);
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+#toast svg { grid-row: 1 / span 2; width: 28px; height: 28px; }
+#toast span { font-size: 12.5px; font-weight: 600; color: #7d6248; }
+#toast b { font-size: 15.5px; font-weight: 700; }
+#toast.visible { animation: toast 3s ease-out; }
+[data-etat="fin"] #toast, [data-etat="accueil"] #toast { top: calc(var(--bord-h) + 4px); }
+@keyframes toast {
+  0% { opacity: 0; transform: translateY(-14px); }
+  8%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
 /* Petits téléphones : panneau plus large, cartes plus compactes */
 @media (max-width: 800px) {
-  #ecran-hangar { width: 68vw; }
+  #ecran-hangar, #ecran-trophees { width: 68vw; }
+  #ecran-accueil .boutons { gap: 8px; }
+  #ecran-accueil .secondaire { padding: 8px 12px; }
+  #btn-trophees span { display: none; }
   #hangar-onglets button { font-size: 13.5px; }
   #hangar-onglets small { margin-left: 3px; font-size: 11px; }
   #hangar-grille { gap: 6px; }

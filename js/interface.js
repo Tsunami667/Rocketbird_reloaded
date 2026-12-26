@@ -1,5 +1,6 @@
 // Tout ce qui touche au DOM : écrans, compteurs, jauge, messages, classements.
 import { CARBURANT, CONFIG } from './config.js';
+import { DEFIS } from './defis.js';
 import { lireTop } from './scores.js';
 import { aDesNouveautes, CATALOGUE, lireDebloques, lireSkin, lireStats, oublierNouveautes } from './skins.js';
 
@@ -60,7 +61,15 @@ function remplirTop(liste, mode, rang = 0) {
 }
 
 export class Interface {
-  constructor() {
+  constructor(defis) {
+    this.defis = defis;
+    this.toasts = []; // trophées en attente d'annonce
+    $('toast').addEventListener('animationend', () => this.toastSuivant());
+    $('btn-trophees').addEventListener('click', () => this.ouvrirTrophees());
+    $('btn-trophees-retour').addEventListener('click', () => {
+      this.changerEtat('accueil');
+      $('btn-trophees').focus({ preventScroll: true });
+    });
     this.boutonJouer = $('btn-jouer');
     this.boutonRejouer = $('btn-rejouer');
     this.boutonMenu = $('btn-menu');
@@ -132,6 +141,53 @@ export class Interface {
     this.mode = mode;
     ecrire($('record-nom'), `Record ${CONFIG[mode].nom}`);
     ecrire($('record'), metres(lireTop(mode)[0]?.distance ?? 0));
+  }
+
+  // ---------- Trophées ----------
+
+  ouvrirTrophees() {
+    this.defis.oublierNouveau();
+    const { acquis } = this.defis;
+    ecrire($('trophees-bilan'), `${acquis.size} sur ${DEFIS.length} débloqués`);
+    $('trophees-liste').replaceChildren(...DEFIS.map((defi) => this.creerTrophee(defi)));
+    this.changerEtat('trophees');
+    $('trophees-liste').scrollTop = 0;
+    $('btn-trophees-retour').focus({ preventScroll: true });
+  }
+
+  creerTrophee({ id, nom, texte, but, unite = '' }) {
+    const gagne = this.defis.acquis.has(id);
+    const valeur = Math.min(Math.floor(this.defis.valeurs[id] ?? 0), but);
+    const element = (balise, classe, contenu = '') => {
+      const e = document.createElement(balise);
+      e.className = classe;
+      e.textContent = contenu;
+      return e;
+    };
+    const ligne = element('li', gagne ? 'trophee gagne' : 'trophee');
+    const coupe = $('btn-trophees').querySelector('svg').cloneNode(true);
+    const barre = element('span', 'progression');
+    barre.append(element('i', ''));
+    barre.firstChild.style.width = `${gagne ? 100 : (valeur / but) * 100}%`;
+    const nombre = (n) => n.toLocaleString('fr-FR');
+    const statut = element('small', 'statut', gagne ? 'Débloqué' : `${nombre(valeur)} / ${nombre(but)} ${unite}`.trim());
+    ligne.append(coupe, element('b', '', nom), element('span', 'consigne', texte), barre, statut);
+    return ligne;
+  }
+
+  /** Petite annonce en haut de l'écran ; plusieurs trophées passent l'un après l'autre. */
+  annoncerTrophee(nom) {
+    this.toasts.push(nom);
+    if (!$('toast').classList.contains('visible')) this.toastSuivant();
+  }
+
+  toastSuivant() {
+    const toast = $('toast'), nom = this.toasts.shift();
+    toast.classList.remove('visible');
+    if (!nom) return;
+    ecrire($('toast-nom'), nom);
+    void toast.offsetWidth; // relance l'animation
+    toast.classList.add('visible');
   }
 
   // ---------- Hangar ----------
@@ -228,16 +284,18 @@ export class Interface {
   pret() {
     this.boutonJouer.disabled = false;
     this.boutonJouer.textContent = 'Jouer';
-    $('btn-top').disabled = $('btn-hangar').disabled = false;
+    $('btn-top').disabled = $('btn-hangar').disabled = $('btn-trophees').disabled = false;
     this.boutonJouer.focus({ preventScroll: true });
   }
 
   /** Les écrans visibles dépendent uniquement de cet attribut (voir style.css). */
   changerEtat(etat) {
     document.body.dataset.etat = etat;
-    const nouveautes = aDesNouveautes(), bouton = $('btn-hangar');
-    bouton.classList.toggle('nouveautes', nouveautes);
-    if (nouveautes) bouton.setAttribute('aria-label', 'Hangar, nouveautés à découvrir'); else bouton.removeAttribute('aria-label');
+    // Pastilles jaunes de l'accueil
+    for (const [id, nom, nouveau] of [['btn-hangar', 'Hangar', aDesNouveautes()], ['btn-trophees', 'Trophées', this.defis.nouveau]]) {
+      $(id).classList.toggle('nouveautes', nouveau);
+      $(id).setAttribute('aria-label', nouveau ? `${nom}, nouveautés à découvrir` : nom);
+    }
   }
 
   // ---------- En jeu ----------
