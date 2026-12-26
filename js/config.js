@@ -69,6 +69,7 @@ export const STOCKAGE = {
   top: 'rocketbird.top10.',        // suivi de l'identifiant du mode
   mode: 'rocketbird.mode',
   sensibilite: 'rocketbird.sensibilite',
+  muet: 'rocketbird.muet',
   ancienRecord: 'rocketbird.distance', // record unique des versions précédentes
 };
 
@@ -85,6 +86,7 @@ export const CONTROLES = {
   gyroZoneMorte: 2.5,    // degrés ignorés autour de l'horizontale
   gyroAngleMax: 24,      // degrés pour braquer à fond, à sensibilité 1
   gyroLissage: 12,
+  gyroNeutreMax: 35,     // degrés ; limite du calibrage automatique
   clavierLissage: 14,
   glisseLargeur: 0.45,   // fraction d'écran à parcourir pour traverser la piste
 };

@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
 
   <!-- Three.js est chargé depuis un CDN, sans étape de build.
        Le suffixe ?v=N évite que le navigateur garde d'anciens fichiers :
@@ -28,19 +28,20 @@
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-        "./js/config.js": "./js/config.js?v=9",
-        "./js/controles.js": "./js/controles.js?v=9",
-        "./js/interface.js": "./js/interface.js?v=9",
-        "./js/modeles.js": "./js/modeles.js?v=9",
-        "./js/monde.js": "./js/monde.js?v=9",
-        "./js/oiseau.js": "./js/oiseau.js?v=9",
-        "./js/outils.js": "./js/outils.js?v=9",
-        "./js/pluie.js": "./js/pluie.js?v=9",
-        "./js/scores.js": "./js/scores.js?v=9",
-        "./js/vent.js": "./js/vent.js?v=9",
-        "./js/sol.js": "./js/sol.js?v=9",
-        "./js/parcours.js": "./js/parcours.js?v=9",
-        "./js/particules.js": "./js/particules.js?v=9"
+        "./js/config.js": "./js/config.js?v=10",
+        "./js/controles.js": "./js/controles.js?v=10",
+        "./js/interface.js": "./js/interface.js?v=10",
+        "./js/modeles.js": "./js/modeles.js?v=10",
+        "./js/monde.js": "./js/monde.js?v=10",
+        "./js/oiseau.js": "./js/oiseau.js?v=10",
+        "./js/outils.js": "./js/outils.js?v=10",
+        "./js/pluie.js": "./js/pluie.js?v=10",
+        "./js/scores.js": "./js/scores.js?v=10",
+        "./js/vent.js": "./js/vent.js?v=10",
+        "./js/sons.js": "./js/sons.js?v=10",
+        "./js/sol.js": "./js/sol.js?v=10",
+        "./js/parcours.js": "./js/parcours.js?v=10",
+        "./js/particules.js": "./js/particules.js?v=10"
       }
     }
   </script>
@@ -64,9 +65,14 @@
         <div class="jauge"><div id="jauge-niveau"></div></div>
       </div>
     </div>
-    <div class="compteur droite">
-      <span class="etiquette" id="record-nom">Record</span>
-      <strong id="record">0 m</strong>
+    <div class="coin-droit">
+      <div class="compteur droite">
+        <span class="etiquette" id="record-nom">Record</span>
+        <strong id="record">0 m</strong>
+      </div>
+      <button id="btn-pause" type="button" aria-label="Pause">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="7" width="6" height="18" rx="2"/><rect x="18" y="7" width="6" height="18" rx="2"/></svg>
+      </button>
     </div>
   </div>
 
@@ -74,12 +80,21 @@
 
   <!-- Écran d'accueil -->
   <section id="ecran-accueil" class="ecran">
-    <h1>RocketBird <span>Reloaded</span></h1>
+    <div class="entete">
+      <h1>RocketBird <span>Reloaded</span></h1>
+      <button class="btn-son" type="button" aria-pressed="false" aria-label="Couper le son">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path class="plein" d="M5 12h5l7-6v20l-7-6H5z"/>
+          <path class="ondes" d="M21 11.5a6.5 6.5 0 0 1 0 9M24.5 8a11.5 11.5 0 0 1 0 16"/>
+          <path class="croix" d="M22 12.5l7 7M29 12.5l-7 7"/>
+        </svg>
+      </button>
+    </div>
     <div id="modes" class="modes" role="radiogroup" aria-label="Mode de jeu"></div>
     <label class="reglage">
       <span>Sensibilité</span>
       <input id="sensibilite" type="range" min="0.5" max="2" step="0.1" value="1">
-      <output id="sensibilite-valeur">100 %</output>
+      <output>100 %</output>
     </label>
     <div class="boutons">
       <button id="btn-jouer" class="bouton" disabled>Chargement…</button>
@@ -95,6 +110,34 @@
     <div id="top-modes" class="modes" role="radiogroup" aria-label="Classement à afficher"></div>
     <ol id="top-liste" class="top deux-colonnes"></ol>
     <button id="btn-retour" class="bouton">Retour</button>
+  </section>
+
+  <div id="bandeau-record" role="status">Nouveau record !</div>
+  <div id="decompte" aria-live="assertive"></div>
+
+  <!-- Pause -->
+  <section id="ecran-pause" class="ecran" role="dialog" aria-label="Pause">
+    <div class="entete">
+      <h2>Pause</h2>
+      <button class="btn-son" type="button" aria-pressed="false" aria-label="Couper le son">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path class="plein" d="M5 12h5l7-6v20l-7-6H5z"/>
+          <path class="ondes" d="M21 11.5a6.5 6.5 0 0 1 0 9M24.5 8a11.5 11.5 0 0 1 0 16"/>
+          <path class="croix" d="M22 12.5l7 7M29 12.5l-7 7"/>
+        </svg>
+      </button>
+    </div>
+    <button id="btn-reprendre" class="bouton">Reprendre</button>
+    <div class="boutons egaux">
+      <button id="btn-recommencer" class="bouton secondaire">Recommencer</button>
+      <button id="btn-accueil" class="bouton secondaire">Accueil</button>
+    </div>
+    <label class="reglage">
+      <span>Sensibilité</span>
+      <input type="range" min="0.5" max="2" step="0.1" value="1">
+      <output>100 %</output>
+    </label>
+    <p class="aide">Votre façon de tenir le téléphone au moment de reprendre devient la position neutre.</p>
   </section>
 
   <!-- Écran de fin de partie -->
@@ -131,7 +174,7 @@
       document.getElementById('erreur').textContent = texte;
     }
   </script>
-  <script type="module" src="js/main.js?v=9"
+  <script type="module" src="js/main.js?v=10"
     onerror="afficherErreur('Le jeu n\'a pas pu se charger. Vérifiez la connexion et passez par un serveur local (voir README).')"></script>
 </body>
 </html>

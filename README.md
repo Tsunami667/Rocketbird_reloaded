@@ -28,7 +28,10 @@ Les trois fonctionnent en même temps. Le curseur **Sensibilité** de l'accueil 
 | --- | --- |
 | Gyroscope | Téléphone en paysage, inclinez-le à gauche ou à droite comme un volant |
 | Tactile | Glissez le doigt à gauche ou à droite (la souris fonctionne aussi) |
+| Pause | Bouton en haut à droite, `Échap` ou `P` ; automatique si vous quittez la page |
 | Clavier | `←` / `→`, ou `Q` / `D` (`A` / `D` sur un clavier QWERTY) |
+
+Le gyroscope se calibre tout seul : la façon dont vous tenez le téléphone en touchant **Jouer** ou **Reprendre** devient la position neutre.
 
 ## Lancer le jeu en local
 
@@ -67,7 +70,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=9` (`?v=10`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=10` (`?v=11`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 
@@ -99,6 +102,7 @@ js/sol.js           Texture procédurale du sol
 js/oiseau.js        Oiseau et fusée
 js/modeles.js       Modèles low-poly
 js/particules.js    Flammes, fumée, éclats
+js/sons.js          Sons synthétisés (Web Audio) et mode muet
 js/vent.js          Lignes de vent liées à la vitesse
 js/pluie.js         Pluie du mode Turbo Rocket
 js/scores.js        Top 10 par mode et préférences enregistrées

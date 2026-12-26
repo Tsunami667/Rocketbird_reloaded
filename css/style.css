@@ -50,7 +50,72 @@ html, body {
   opacity: 0;
   transition: opacity .3s;
 }
-[data-etat="jeu"] #hud, [data-etat="chute"] #hud { opacity: 1; }
+[data-etat="jeu"] #hud, [data-etat="chute"] #hud,
+[data-etat="pause"] #hud, [data-etat="decompte"] #hud { opacity: 1; }
+
+.coin-droit { display: flex; justify-content: flex-end; align-items: flex-start; gap: 14px; }
+#btn-pause, .btn-son {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 7px;
+  border: 3px solid var(--encre);
+  border-radius: 15px;
+  background: rgb(255 248 227 / .78);
+  color: var(--encre);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#btn-pause { visibility: hidden; }
+[data-etat="jeu"] #btn-pause { visibility: visible; pointer-events: auto; }
+#btn-pause:hover, .btn-son:hover { background: var(--jaune); }
+#btn-pause:focus-visible, .btn-son:focus-visible { outline: 3px solid var(--encre); outline-offset: 2px; }
+#btn-pause svg, .btn-son svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.btn-son { width: 42px; height: 42px; padding: 5px; background: #fff; border-color: #e6d5a6; }
+.btn-son .ondes, .btn-son .croix { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.btn-son[aria-pressed="false"] .croix, .btn-son[aria-pressed="true"] .ondes { display: none; }
+.btn-son[aria-pressed="true"] { color: var(--rouge); }
+
+/* Fête du record : entre, reste un instant, repart */
+#bandeau-record {
+  position: absolute;
+  top: calc(var(--bord-h) + 66px);
+  left: 50%;
+  padding: 5px 20px;
+  border: 3px solid var(--encre);
+  border-radius: 18px;
+  background: var(--jaune);
+  font-size: 19px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+}
+#bandeau-record.visible { animation: feter 2.4s ease-out; }
+@keyframes feter {
+  0% { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(.6); }
+  10% { opacity: 1; transform: translateX(-50%) scale(1.12) rotate(-2deg); }
+  18%, 82% { opacity: 1; transform: translateX(-50%); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+}
+
+#decompte {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: min(38vh, 170px);
+  font-weight: 700;
+  text-shadow: 3px 0 0 #4a2b1d, -3px 0 0 #4a2b1d, 0 3px 0 #4a2b1d, 0 -3px 0 #4a2b1d,
+    2px 2px 0 #4a2b1d, -2px 2px 0 #4a2b1d, 2px -2px 0 #4a2b1d, -2px -2px 0 #4a2b1d, 0 8px 0 rgb(74 43 29 / .5);
+  pointer-events: none;
+}
+
+/* La pause fige aussi les animations de l'interface */
+[data-etat="pause"] #hud *, [data-etat="decompte"] #hud *,
+[data-etat="pause"] #bandeau-record, [data-etat="decompte"] #bandeau-record { animation-play-state: paused !important; }
 
 .compteur { color: #fff; text-shadow: var(--contour); line-height: 1.1; }
 .compteur.droite { text-align: right; }
@@ -124,6 +189,7 @@ html, body {
 }
 [data-etat="accueil"] #ecran-accueil,
 [data-etat="scores"] #ecran-scores,
+[data-etat="pause"] #ecran-pause,
 [data-etat="fin"] #ecran-fin { display: flex; }
 
 h1, h2 { color: var(--rouge); line-height: 1; letter-spacing: -.02em; }
@@ -198,6 +264,16 @@ kbd {
 .bouton:focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
 .bouton:disabled { background: #e6dcc0; box-shadow: 0 5px 0 #cdbf98; cursor: default; }
 #btn-retour { align-self: flex-start; }
+
+/* Pause : petite modale centrée, le jeu figé reste visible derrière un voile */
+#ecran-pause {
+  left: 50%;
+  width: min(400px, 60vw);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 6px 0 #e3cf9c, 0 0 0 100vmax rgb(40 24 16 / .38);
+}
+.entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.boutons.egaux .bouton { flex: 1; padding: 8px 10px; }
 
 /* Classements */
 .top { padding: 0; list-style: none; counter-reset: rang; font-size: clamp(13px, 4.2vh, 16px); font-variant-numeric: tabular-nums; }

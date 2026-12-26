@@ -46,6 +46,9 @@ export class Controles {
     this.gyroRefuse = false;
     this.gyroEcoute = false;
     this.cibleGyro = 0;
+    this.inclinaison = null;  // dernière mesure, légèrement lissée
+    this.neutre = 0;          // inclinaison considérée comme « tout droit »
+    this.dateMesure = 0;
     this.axeGyro = 0;
     this.pointeur = null;     // doigt (ou souris) en cours de glissement
     this.glisse = 0;
@@ -79,8 +82,27 @@ export class Controles {
       // Les ordinateurs sans capteur envoient parfois un événement vide
       if (e.beta === null || e.gamma === null) return;
       this.gyroActif = true;
-      this.cibleGyro = axeDepuisInclinaison(inclinaisonLaterale(e.beta, e.gamma, angleEcran()), this.sensibilite);
+      const mesure = inclinaisonLaterale(e.beta, e.gamma, angleEcran());
+      this.inclinaison = this.inclinaison === null ? mesure : this.inclinaison + (mesure - this.inclinaison) * 0.35;
+      this.dateMesure = performance.now();
+      if (this.neutre === null) this.fixerNeutre();
+      this.cibleGyro = axeDepuisInclinaison(mesure - this.neutre, this.sensibilite);
     });
+  }
+
+  /**
+   * La tenue actuelle du téléphone devient la position neutre. Sans mesure récente
+   * (autorisation tout juste accordée), c'est la prochaine qui servira de référence.
+   */
+  calibrer() {
+    this.cibleGyro = this.axeGyro = 0;
+    if (this.inclinaison !== null && performance.now() - this.dateMesure < 500) this.fixerNeutre();
+    else this.neutre = this.inclinaison = null;
+  }
+
+  fixerNeutre() {
+    // Borné : un téléphone posé de travers ne doit pas rendre un côté inaccessible
+    this.neutre = borner(this.inclinaison, -CONTROLES.gyroNeutreMax, CONTROLES.gyroNeutreMax);
   }
 
   // ---------- 2. Glissement tactile (fonctionne aussi à la souris) ----------

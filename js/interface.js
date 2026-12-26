@@ -58,6 +58,10 @@ export class Interface {
     this.boutonJouer = $('btn-jouer');
     this.boutonRejouer = $('btn-rejouer');
     this.boutonMenu = $('btn-menu');
+    this.boutonPause = $('btn-pause');
+    this.boutonReprendre = $('btn-reprendre');
+    this.boutonRecommencer = $('btn-recommencer');
+    this.boutonAccueil = $('btn-accueil');
     this.proposerPleinEcran();
     $('btn-top').addEventListener('click', () => this.ouvrirTop());
     $('btn-retour').addEventListener('click', () => {
@@ -80,14 +84,35 @@ export class Interface {
   }
 
   surSensibilite(valeur, surChangement) {
-    const curseur = $('sensibilite');
-    const afficher = () => ecrire($('sensibilite-valeur'), `${Math.round(curseur.value * 100)} %`);
-    curseur.value = valeur;
-    afficher();
-    curseur.addEventListener('input', () => {
-      afficher();
-      surChangement(Number(curseur.value));
+    // Deux curseurs synchronisés : l'accueil et la pause
+    const curseurs = [...document.querySelectorAll('.reglage input')];
+    const afficher = (v) => curseurs.forEach((c) => {
+      c.value = v;
+      ecrire(c.parentElement.querySelector('output'), `${Math.round(v * 100)} %`);
     });
+    afficher(valeur);
+    for (const c of curseurs) {
+      c.addEventListener('input', () => {
+        afficher(c.value);
+        surChangement(Number(c.value));
+      });
+    }
+  }
+
+  surMuet(muet, surChangement) {
+    const boutons = [...document.querySelectorAll('.btn-son')];
+    const afficher = () => boutons.forEach((b) => {
+      b.setAttribute('aria-pressed', muet);
+      b.setAttribute('aria-label', muet ? 'Activer le son' : 'Couper le son');
+    });
+    afficher();
+    for (const b of boutons) {
+      b.addEventListener('click', () => {
+        muet = !muet;
+        afficher();
+        surChangement(muet);
+      });
+    }
   }
 
   afficherRecord(mode) {
@@ -123,6 +148,19 @@ export class Interface {
     jauge.style.setProperty('--teinte', teinteCarburant(carburant));
     jauge.setAttribute('aria-valuenow', Math.round(carburant));
   }
+
+  /** Chiffre du décompte de reprise, ou rien. */
+  afficherDecompte(chiffre) { ecrire($('decompte'), chiffre ? String(chiffre) : ''); }
+
+  /** Bandeau de fête ; l'animation CSS le retire toute seule et se fige pendant la pause. */
+  feterRecord() {
+    const b = $('bandeau-record');
+    b.classList.remove('visible');
+    void b.offsetWidth; // relance l'animation
+    b.classList.add('visible');
+  }
+
+  masquerBandeau() { $('bandeau-record').classList.remove('visible'); }
 
   message(texte, duree = 2000) {
     const m = $('message');

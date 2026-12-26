@@ -10,12 +10,17 @@ import { Parcours } from './parcours.js';
 import { Particules } from './particules.js';
 import { Pluie } from './pluie.js';
 import { Vent } from './vent.js';
-import { ajouterAuTop, enregistrerMode, enregistrerSensibilite, lireMode, lireSensibilite } from './scores.js';
+import {
+  ajouterAuTop, enregistrerMode, enregistrerMuet, enregistrerSensibilite, lireMode, lireMuet, lireSensibilite, lireTop,
+} from './scores.js';
+import { Sons } from './sons.js';
 
 const FOV_MAX = 58;      // champ de vision vertical, en degrés
 const ELAN_FOV = 9;      // degrés ajoutés progressivement jusqu'à la vitesse maximale
 const DISTANCE_CAMERA = 8.3; // entre la caméra et l'oiseau en vol
 const MARGE_BORD = 1.7;  // place gardée à l'écran pour l'aile, en mètres
+const PAS_DECOMPTE = 0.6;   // durée de chaque chiffre du 3 - 2 - 1, en secondes
+const DUREE_SECOUSSE = 0.45;
 const DUREE_CHUTE = 1.3; // secondes entre l'accident et l'écran de Game Over
 
 const demiTangente = (fov) => Math.tan(THREE.MathUtils.degToRad(fov / 2));
@@ -29,6 +34,8 @@ class Jeu {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(FOV_MAX, 1, 0.3, 400);
     this.viseeCamera = new THREE.Vector3();
+    this.positionCamera = new THREE.Vector3(); // sans la secousse, qui s'ajoute au dernier moment
+    this.secousse = 0;
 
     this.interface = new Interface();
     this.controles = new Controles(toile);
@@ -42,6 +49,7 @@ class Jeu {
     this.elan = 0;      // de 0 (vitesse de départ) à 1 (vitesse maximale)
 
     // Même condition que l'écran « tournez votre téléphone » dans style.css
+    this.mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.portraitMobile = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
 
     this.changerEtat('accueil');
@@ -52,6 +60,18 @@ class Jeu {
     this.interface.boutonRejouer.addEventListener('click', () => this.lancer());
     this.interface.boutonMenu.addEventListener('click', () => this.revenirAuMenu());
 
+    this.interface.boutonPause.addEventListener('click', () => this.mettreEnPause());
+    this.interface.boutonReprendre.addEventListener('click', () => this.reprendre());
+    this.interface.boutonRecommencer.addEventListener('click', () => { this.classer(); this.lancer(); });
+    this.interface.boutonAccueil.addEventListener('click', () => { this.classer(); this.revenirAuMenu(); });
+    this.ecouterPauseAutomatique();
+
+    this.sons = new Sons(lireMuet());
+    this.interface.surMuet(this.sons.muet, (muet) => {
+      this.sons.debloquer();
+      this.sons.reglerMuet(muet);
+      enregistrerMuet(muet);
+    });
     this.controles.sensibilite = lireSensibilite();
     this.interface.surSensibilite(this.controles.sensibilite, (s) => {
       this.controles.sensibilite = s;
@@ -115,8 +135,10 @@ class Jeu {
     this.lancement = true;
     // En premier, pour rester dans le geste utilisateur exigé par iOS.
     const gyroscope = this.controles.demanderGyroscope();
+    this.sons.debloquer();
     this.passerEnPaysage();
     await gyroscope;
+    this.controles.calibrer();
     this.lancement = false;
     this.demarrer();
   }
@@ -136,12 +158,76 @@ class Jeu {
     this.vitesse = this.mode.baseSpeed;
     this.elan = 0;
     this.aBouge = false;
+    this.secousse = 0;
+    this.recordABattre = lireTop(this.idMode)[0]?.distance ?? 0;
+    this.interface.masquerBandeau();
+    this.interface.afficherDecompte(0);
     this.oiseau.reinitialiser();
     this.controles.reinitialiser();
     this.parcours.reinitialiser(this.mode);
     this.changerEtat('jeu');
     document.activeElement?.blur(); // Espace ne doit pas réactiver un bouton masqué
     this.annoncerControles();
+  }
+
+  // ---------- Pause ----------
+
+  ecouterPauseAutomatique() {
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== 'Escape' && e.key.toLowerCase() !== 'p') return;
+      if (this.etat === 'pause') this.reprendre();
+      else this.mettreEnPause();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      this.mettreEnPause();
+      this.sons.suspendre();
+    });
+    // Téléphone passé à la verticale : on retrouve la partie en pause, pas en plein vol
+    this.portraitMobile.addEventListener('change', (e) => { if (e.matches) this.mettreEnPause(); });
+  }
+
+  mettreEnPause() {
+    if (this.etat !== 'jeu' && this.etat !== 'decompte') return;
+    this.interface.afficherDecompte(0);
+    this.interface.masquerMessage();
+    this.changerEtat('pause');
+    this.sons.ambiance(false, 0, false);
+    this.interface.boutonReprendre.focus({ preventScroll: true });
+  }
+
+  /** La tenue du téléphone au moment du clic devient la nouvelle position neutre. */
+  reprendre() {
+    if (this.etat !== 'pause') return;
+    this.sons.debloquer();
+    this.controles.calibrer();
+    this.tempsDecompte = 3 * PAS_DECOMPTE;
+    this.chiffre = 0;
+    this.changerEtat('decompte');
+    document.activeElement?.blur();
+  }
+
+  actualiserDecompte(dt) {
+    this.tempsDecompte -= dt;
+    if (this.tempsDecompte <= 0) {
+      this.interface.afficherDecompte(0);
+      this.controles.glisse = 0; // oublie les gestes faits pendant l'attente
+      this.sons.depart();
+      this.changerEtat('jeu');
+      return;
+    }
+    const chiffre = Math.ceil(this.tempsDecompte / PAS_DECOMPTE);
+    if (chiffre === this.chiffre) return;
+    this.chiffre = chiffre;
+    this.interface.afficherDecompte(chiffre);
+    this.sons.decompte();
+  }
+
+  /** Une partie abandonnée depuis la pause compte aussi pour le Top 10. */
+  classer() {
+    ajouterAuTop(this.idMode, Math.floor(this.distance));
+    this.interface.afficherRecord(this.idMode);
   }
 
   /** Indique le mode de pilotage disponible, une fois le capteur interrogé. */
@@ -160,7 +246,14 @@ class Jeu {
     this.choc = choc;
     this.tempsChute = 0;
     this.oiseau.debuterChute(choc);
-    if (choc) this.particules.eclater(this.oiseau.groupe.position, 34, ['#ffd02e', '#ffffff', '#ff8a1f'], 8);
+    this.sons.ambiance(false, 0, false);
+    if (choc) {
+      this.sons.choc();
+      this.particules.eclater(this.oiseau.groupe.position, 34, ['#ffd02e', '#ffffff', '#ff8a1f'], 8);
+      if (!this.mouvementReduit.matches) this.secousse = 1;
+    } else {
+      this.sons.panne();
+    }
     this.changerEtat('chute');
   }
 
@@ -171,6 +264,14 @@ class Jeu {
     const ecoule = this.horloge.getDelta();
     const dt = Math.min(ecoule, 0.05);
     if (this.portraitMobile.matches) return; // en pause tant que l'écran est vertical
+
+    // En pause, plus rien n'avance : on se contente de redessiner la même image
+    if (this.etat === 'pause' || this.etat === 'decompte') {
+      if (this.etat === 'decompte') this.actualiserDecompte(Math.min(ecoule, 0.25));
+      this.cadrer(0);
+      this.rendu.render(this.scene, this.camera);
+      return;
+    }
 
     if (this.etat === 'jeu') this.actualiserJeu(dt);
     else if (this.etat === 'accueil') this.oiseau.planer(dt);
@@ -204,6 +305,8 @@ class Jeu {
     this.elan = difficulte;
     const d = this.vitesse * dt;
     this.distance += d;
+    this.sons.ambiance(true, difficulte, this.mode.nuit);
+    if (this.recordABattre && this.distance > this.recordABattre) this.feterRecord();
 
     const { axe, glisse } = this.controles.lire(dt);
     this.oiseau.voler(dt, axe, glisse, MONDE.demiLargeur, this.vitesse);
@@ -219,12 +322,21 @@ class Jeu {
       this.carburant += starFuelGain;
       this.particules.eclater(position, 20, ['#ffd84a', '#ffbf1f', '#fff3b0'], 7);
       this.interface.signalerEtoile();
+      this.sons.etoile();
     }
     this.carburant = THREE.MathUtils.clamp(this.carburant, 0, CARBURANT.max);
     this.interface.actualiser(this.distance, this.carburant);
 
     if (choc) this.perdre(true);
     else if (this.carburant <= 0) this.perdre(false);
+  }
+
+  /** Une seule fois par partie, et seulement s'il y avait un record à battre. */
+  feterRecord() {
+    this.recordABattre = 0;
+    this.interface.feterRecord();
+    this.sons.record();
+    this.particules.eclater(this.oiseau.groupe.position, 26, ['#ffd84a', '#ff6b57', '#7fd6ff', '#ffffff'], 8);
   }
 
   actualiserChute(dt) {
@@ -259,11 +371,20 @@ class Jeu {
     const position = menu ? [x - decalage * 0.8, 2.7, 5.6] : [x * this.suiviCamera, 1.7 + 2.8 * recul, 8 * recul];
     const visee = menu ? [x - decalage, 1.75, 0] : [x * this.suiviCamera, 1.9, -8];
     ['x', 'y', 'z'].forEach((axe, i) => {
-      const p = this.camera.position, v = this.viseeCamera;
+      const p = this.positionCamera, v = this.viseeCamera;
       p[axe] = immediat ? position[i] : amortir(p[axe], position[i], menu ? 3 : 7, dt);
       v[axe] = immediat ? visee[i] : amortir(v[axe], visee[i], menu ? 3 : 7, dt);
     });
+    this.camera.position.copy(this.positionCamera);
     this.camera.lookAt(this.viseeCamera);
+
+    if (this.secousse > 0) {
+      this.secousse = Math.max(this.secousse - dt / DUREE_SECOUSSE, 0);
+      const force = this.secousse ** 2, t = this.secousse * 34;
+      this.camera.position.x += Math.sin(t) * 0.3 * force;
+      this.camera.position.y += Math.sin(t * 1.4 + 1) * 0.22 * force;
+      this.camera.rotateZ(Math.sin(t * 0.9) * 0.025 * force);
+    }
   }
 }
 

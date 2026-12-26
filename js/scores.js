@@ -47,3 +47,6 @@ export function lireSensibilite() {
   return s >= 0.5 && s <= 2 ? s : 1;
 }
 export const enregistrerSensibilite = (s) => ecrire(STOCKAGE.sensibilite, s);
+
+export const lireMuet = () => lire(STOCKAGE.muet) === 'oui';
+export const enregistrerMuet = (muet) => ecrire(STOCKAGE.muet, muet ? 'oui' : 'non');
