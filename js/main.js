@@ -9,6 +9,7 @@ import { amortir } from './outils.js';
 import { Parcours } from './parcours.js';
 import { Particules } from './particules.js';
 
+const MARGE_BORD = 1.7;  // place gardée à l'écran pour l'aile, en mètres
 const DUREE_CHUTE = 1.3; // secondes entre l'accident et l'écran de Game Over
 
 class Jeu {
@@ -30,8 +31,8 @@ class Jeu {
     this.portraitMobile = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
 
     this.changerEtat('accueil');
-    this.cadrer(0, true);
     this.redimensionner();
+    this.cadrer(0, true);
     window.addEventListener('resize', () => this.redimensionner());
     this.interface.boutonJouer.addEventListener('click', () => this.lancer());
     this.interface.boutonRejouer.addEventListener('click', () => this.lancer());
@@ -51,6 +52,11 @@ class Jeu {
     this.rendu.setSize(l, h, false);
     this.camera.aspect = l / h;
     this.camera.updateProjectionMatrix();
+
+    // La caméra suit juste assez pour que l'oiseau, en bout de piste, frôle le bord de l'écran
+    const demiVue = 8.3 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
+    const ecartMax = Math.max(demiVue - MARGE_BORD, 0);
+    this.suiviCamera = THREE.MathUtils.clamp(1 - ecartMax / MONDE.demiLargeur, 0, 1);
   }
 
   // ---------- Déroulement d'une partie ----------
@@ -174,8 +180,8 @@ class Jeu {
   cadrer(dt, immediat = false) {
     const x = this.oiseau.x;
     const menu = this.etat === 'accueil' || this.etat === 'fin';
-    const position = menu ? [x - 0.6, 2.7, 5.6] : [x * 0.72, 4.5, 8];
-    const visee = menu ? [x - 1.7, 1.75, 0] : [x * 0.8, 1.9, -8];
+    const position = menu ? [x - 0.6, 2.7, 5.6] : [x * this.suiviCamera, 4.5, 8];
+    const visee = menu ? [x - 1.7, 1.75, 0] : [x * this.suiviCamera, 1.9, -8];
     ['x', 'y', 'z'].forEach((axe, i) => {
       const p = this.camera.position, v = this.viseeCamera;
       p[axe] = immediat ? position[i] : amortir(p[axe], position[i], menu ? 3 : 7, dt);
