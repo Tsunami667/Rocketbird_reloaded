@@ -22,7 +22,7 @@ La vitesse augmente avec la distance parcourue, jusqu'au plafond du mode.
 
 ## Hangar
 
-Des couleurs d'oiseau, des traînées et des casques se débloquent avec le total d'étoiles attrapées ou la meilleure distance. Le catalogue et les conditions sont dans `js/skins.js`.
+Des couleurs d'oiseau, des fusées, des traînées et des casques se débloquent avec le total d'étoiles attrapées ou la meilleure distance. Le catalogue et les conditions sont dans `js/skins.js`, les formes et les effets dans `js/oiseau.js`. Un élément gagné reste acquis, même si sa condition change ensuite.
 
 ## Contrôles
 
@@ -74,7 +74,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=12` (`?v=13`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=13` (`?v=14`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 

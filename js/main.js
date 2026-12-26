@@ -82,6 +82,7 @@ class Jeu {
       this.oiseau.habiller(skin);
       enregistrerSkin(skin);
     });
+    this.interface.surRayon((type) => this.oiseau.presenter(type));
     this.controles.sensibilite = lireSensibilite();
     this.interface.surSensibilite(this.controles.sensibilite, (s) => {
       this.controles.sensibilite = s;

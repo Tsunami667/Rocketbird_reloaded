@@ -1,10 +1,13 @@
 // Tout ce qui touche au DOM : écrans, compteurs, jauge, messages, classements.
 import { CARBURANT, CONFIG } from './config.js';
 import { lireTop } from './scores.js';
-import { CATALOGUE, estDebloque, lireSkin, lireStats } from './skins.js';
+import { CATALOGUE, lireDebloques, lireSkin, lireStats } from './skins.js';
 
 const $ = (id) => document.getElementById(id);
 const metres = (n) => `${Math.floor(n).toLocaleString('fr-FR')} m`;
+
+/** Deux noms au plus, puis le nombre restant : une première partie peut tout débloquer d'un coup. */
+const enumerer = (noms) => noms.slice(0, 2).join(', ') + (noms.length > 2 ? ` et ${pluriel(noms.length - 2, 'autre')}` : '');
 
 const pluriel = (n, mot) => `${n.toLocaleString('fr-FR')} ${mot}${n > 1 ? 's' : ''}`;
 
@@ -63,6 +66,7 @@ export class Interface {
     this.boutonMenu = $('btn-menu');
     $('btn-hangar').addEventListener('click', () => this.ouvrirHangar());
     $('btn-hangar-retour').addEventListener('click', () => {
+      this.presenterRayon(null);
       this.changerEtat('accueil');
       $('btn-hangar').focus({ preventScroll: true });
     });
@@ -132,44 +136,64 @@ export class Interface {
   // ---------- Hangar ----------
 
   surSkin(surChoix) { this.choisirSkin = surChoix; }
+  surRayon(surChoix) { this.presenterRayon = surChoix; }
 
   ouvrirHangar() {
-    const stats = lireStats(), skin = lireSkin();
+    const stats = lireStats();
     ecrire($('hangar-stats'), `${pluriel(stats.etoiles, 'étoile')}, record ${metres(stats.distance)}`);
-    $('hangar-rayons').replaceChildren(...Object.entries(CATALOGUE).map(([type, { titre, options }]) => {
-      const rayon = document.createElement('fieldset');
-      rayon.className = 'rayon';
-      const legende = document.createElement('legend');
-      legende.textContent = titre;
-      rayon.append(legende, ...Object.entries(options).map(([id, option]) => {
-        const libre = estDebloque(option, stats);
-        const etiquette = document.createElement('label');
-        etiquette.className = 'choix-skin';
-        const radio = document.createElement('input');
-        Object.assign(radio, { type: 'radio', name: `skin-${type}`, value: id, checked: skin[type] === id, disabled: !libre });
-        radio.addEventListener('change', () => {
-          skin[type] = id;
-          this.choisirSkin({ ...skin });
-        });
-        const carte = document.createElement('span');
-        const pastille = document.createElement('i');
-        pastille.style.background = option.pastille;
-        const nom = document.createElement('b');
-        nom.textContent = option.nom;
-        carte.append(pastille, nom);
-        if (!libre) {
-          const condition = document.createElement('small');
-          condition.textContent = option.etoiles ? `${option.etoiles} ★` : metres(option.distance);
-          etiquette.title = option.etoiles ? `${option.etoiles} étoiles au total` : `Parcourir ${metres(option.distance)} en une partie`;
-          carte.append(condition);
-        }
-        etiquette.append(radio, carte);
-        return etiquette;
-      }));
-      return rayon;
+    this.skin = lireSkin();
+    this.debloques = lireDebloques();
+    $('hangar-onglets').replaceChildren(...Object.entries(CATALOGUE).map(([type, { titre, options }]) => {
+      const onglet = document.createElement('button');
+      const nombre = document.createElement('small');
+      const ids = Object.keys(options);
+      nombre.textContent = `${ids.filter((id) => this.debloques.has(`${type}/${id}`)).length}/${ids.length}`;
+      onglet.dataset.type = type;
+      onglet.append(titre, nombre);
+      onglet.addEventListener('click', () => this.montrerRayon(type));
+      return onglet;
     }));
+    this.montrerRayon(this.rayon ?? 'couleur'); // on retrouve le dernier rayon consulté
     this.changerEtat('hangar');
     $('btn-hangar-retour').focus({ preventScroll: true });
+  }
+
+  /** Affiche les cartes d'une catégorie et tourne l'oiseau pour bien la montrer. */
+  montrerRayon(type) {
+    this.rayon = type;
+    for (const o of $('hangar-onglets').children) o.setAttribute('aria-pressed', o.dataset.type === type);
+    const { titre, options } = CATALOGUE[type];
+    const grille = $('hangar-grille');
+    grille.setAttribute('aria-label', titre);
+    grille.replaceChildren(...Object.entries(options).map(([id, option]) => this.creerCarte(type, id, option)));
+    grille.scrollTop = 0;
+    this.presenterRayon(type);
+  }
+
+  creerCarte(type, id, option) {
+    const libre = this.debloques.has(`${type}/${id}`);
+    const etiquette = document.createElement('label');
+    etiquette.className = 'choix-skin';
+    const radio = document.createElement('input');
+    Object.assign(radio, { type: 'radio', name: `skin-${type}`, value: id, checked: this.skin[type] === id, disabled: !libre });
+    radio.addEventListener('change', () => {
+      this.skin[type] = id;
+      this.choisirSkin({ ...this.skin });
+    });
+    const carte = document.createElement('span');
+    const pastille = document.createElement('i');
+    pastille.style.background = option.pastille;
+    const nom = document.createElement('b');
+    nom.textContent = option.nom;
+    carte.append(pastille, nom);
+    if (!libre) {
+      const condition = document.createElement('small');
+      condition.textContent = option.etoiles ? `${option.etoiles} ★` : metres(option.distance);
+      etiquette.title = option.etoiles ? `${option.etoiles} étoiles au total` : `Parcourir ${metres(option.distance)} en une partie`;
+      carte.append(condition);
+    }
+    etiquette.append(radio, carte);
+    return etiquette;
   }
 
   ouvrirTop() {
@@ -240,7 +264,7 @@ export class Interface {
     ecrire($('fin-distance'), metres(distance));
     ecrire($('fin-detail'), rang === 1 ? 'Nouveau record !'
       : rang ? `${rang}e de votre Top 10` : 'Pas dans le Top 10 cette fois.');
-    ecrire($('fin-etoiles'), debloques.length ? `Débloqué au Hangar : ${debloques.join(', ')}`
+    ecrire($('fin-etoiles'), debloques.length ? `Débloqué au Hangar : ${enumerer(debloques)}`
       : `${pluriel(etoiles, 'étoile')} (${lireStats().etoiles} au total)`);
     $('fin-etoiles').classList.toggle('deblocage', debloques.length > 0);
     ecrire($('fin-top-titre'), `Top 10 ${CONFIG[mode].nom}`);

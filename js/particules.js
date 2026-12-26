@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { courber, hasard } from './outils.js';
 
-const MAX = 260;
 const repere = new THREE.Object3D();
 const teinte = new THREE.Color();
 
@@ -15,27 +14,34 @@ function ajouterOpacite(shader) {
 }
 
 export class Particules {
-  constructor(scene) {
+  constructor(scene, max = 260, geometrie = new THREE.IcosahedronGeometry(1, 1)) {
+    this.max = max;
     this.mesh = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(1, 1),
-      courber(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 'particules', ajouterOpacite), MAX);
-    this.opacites = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
+      geometrie,
+      courber(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), 'particules', ajouterOpacite), max);
+    this.opacites = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
     this.mesh.geometry.setAttribute('aOpacite', this.opacites);
     this.mesh.frustumCulled = false;
-    this.liste = Array.from({ length: MAX }, () => ({
+    this.liste = Array.from({ length: max }, () => ({
       pos: new THREE.Vector3(), vit: new THREE.Vector3(),
       de: new THREE.Color(), vers: new THREE.Color(),
       age: 1, duree: 0, taille: 0, croissance: 0, gravite: 0, opacite: 0,
     }));
-    for (let i = 0; i < MAX; i++) this.mesh.setColorAt(i, teinte);
+    for (let i = 0; i < max; i++) this.mesh.setColorAt(i, teinte);
     this.suivante = 0;
     scene.add(this.mesh);
+  }
+
+  /** Change la forme de toutes les particules. */
+  set forme(geometrie) {
+    geometrie.setAttribute('aOpacite', this.opacites);
+    this.mesh.geometry = geometrie;
   }
 
   /** Avec `opacite`, la particule grossit et s'estompe (fumée) ; sinon elle rétrécit (flamme, éclat). */
   emettre(pos, vit, { de, vers = de, taille, duree, croissance = 0, gravite = 0, opacite = 0 }) {
     const p = this.liste[this.suivante];
-    this.suivante = (this.suivante + 1) % MAX;
+    this.suivante = (this.suivante + 1) % this.max;
     p.pos.copy(pos); p.vit.copy(vit);
     p.de.set(de); p.vers.set(vers);
     Object.assign(p, { age: 0, taille, duree, croissance, gravite, opacite });

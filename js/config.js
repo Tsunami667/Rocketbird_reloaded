@@ -74,7 +74,8 @@ export const STOCKAGE = {
   muet: 'rocketbird.muet',
   etoiles: 'rocketbird.etoiles',      // total attrapé, toutes parties confondues
   meilleure: 'rocketbird.meilleure',  // meilleure distance, tous modes confondus
-  skin: 'rocketbird.skin',
+  skin: 'rocketbird.skin',            // cosmétiques équipés
+  debloques: 'rocketbird.debloques',  // cosmétiques acquis
   ancienRecord: 'rocketbird.distance', // record unique des versions précédentes
 };
 
