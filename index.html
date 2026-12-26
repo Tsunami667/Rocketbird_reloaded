@@ -6,10 +6,15 @@
   <meta name="theme-color" content="#4fb4f0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <!-- Mode appli, sans barres de navigation, depuis l'écran d'accueil -->
+  <meta name="apple-mobile-web-app-title" content="RocketBird">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icones/icone-180.png">
   <meta name="description" content="RocketBird Reloaded : un petit oiseau, une fusée et une planète pleine d'obstacles.">
   <title>RocketBird Reloaded</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐤</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 
   <!-- Three.js est chargé depuis un CDN, sans étape de build.
        Le suffixe ?v=N évite que le navigateur garde d'anciens fichiers :
@@ -19,15 +24,15 @@
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-        "./js/config.js": "./js/config.js?v=3",
-        "./js/controles.js": "./js/controles.js?v=3",
-        "./js/interface.js": "./js/interface.js?v=3",
-        "./js/modeles.js": "./js/modeles.js?v=3",
-        "./js/monde.js": "./js/monde.js?v=3",
-        "./js/oiseau.js": "./js/oiseau.js?v=3",
-        "./js/outils.js": "./js/outils.js?v=3",
-        "./js/parcours.js": "./js/parcours.js?v=3",
-        "./js/particules.js": "./js/particules.js?v=3"
+        "./js/config.js": "./js/config.js?v=4",
+        "./js/controles.js": "./js/controles.js?v=4",
+        "./js/interface.js": "./js/interface.js?v=4",
+        "./js/modeles.js": "./js/modeles.js?v=4",
+        "./js/monde.js": "./js/monde.js?v=4",
+        "./js/oiseau.js": "./js/oiseau.js?v=4",
+        "./js/outils.js": "./js/outils.js?v=4",
+        "./js/parcours.js": "./js/parcours.js?v=4",
+        "./js/particules.js": "./js/particules.js?v=4"
       }
     }
   </script>
@@ -59,7 +64,7 @@
     <h1>RocketBird<span>Reloaded</span></h1>
     <p>Évitez les obstacles et attrapez les étoiles pour garder du carburant.</p>
     <button id="btn-jouer" class="bouton" disabled>Chargement…</button>
-    <p class="aide">Inclinez le téléphone, glissez le doigt,<br>ou utilisez <kbd>←</kbd> <kbd>→</kbd> / <kbd>Q</kbd> <kbd>D</kbd>.</p>
+    <p class="aide" id="aide-accueil">Inclinez le téléphone, glissez le doigt,<br>ou utilisez <kbd>←</kbd> <kbd>→</kbd> / <kbd>Q</kbd> <kbd>D</kbd>.</p>
     <p class="aide" id="record-accueil"></p>
   </section>
 
@@ -88,7 +93,7 @@
       document.getElementById('record-accueil').textContent = texte;
     }
   </script>
-  <script type="module" src="js/main.js?v=3"
+  <script type="module" src="js/main.js?v=4"
     onerror="afficherErreur('Le jeu n\'a pas pu se charger. Vérifiez la connexion et passez par un serveur local (voir README).')"></script>
 </body>
 </html>

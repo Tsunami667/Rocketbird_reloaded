@@ -79,12 +79,12 @@ class Jeu {
     this.demarrer();
   }
 
-  /** Plein écran paysage sur Android ; sans effet sur iPhone, qui ne le permet pas. */
+  /** Plein écran paysage là où le navigateur le permet ; sur iPhone, voir proposerPleinEcran(). */
   async passerEnPaysage() {
-    if (!window.matchMedia('(pointer: coarse)').matches || !screen.orientation?.lock) return;
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
     try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-      await screen.orientation.lock('landscape');
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+      await screen.orientation?.lock?.('landscape');
     } catch { /* refusé : l'écran de rotation prendra le relais */ }
   }
 

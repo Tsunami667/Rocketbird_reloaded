@@ -56,12 +56,20 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=3` (`?v=4`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=4` (`?v=5`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 
 1. Ouvrez l'adresse HTTPS dans Safari et tournez le téléphone en paysage (verrouillage de l'orientation désactivé).
 2. Touchez **Jouer**, puis **Autoriser** quand Safari demande l'accès aux mouvements.
+
+### Plein écran, sans les onglets
+
+Dans Safari : bouton **Partager**, puis **Sur l'écran d'accueil**. Si l'option **Ouvrir comme app web** est proposée, laissez-la activée. Lancez ensuite le jeu depuis sa nouvelle icône. Le record y est enregistré séparément de celui de Safari.
+
+Sur Android, le jeu passe en plein écran tout seul quand on touche **Jouer**.
+
+### Autorisation refusée
 
 En cas de refus, le jeu se pilote au doigt. Pour que Safari repose la question, fermez l'onglet puis rouvrez la page ; si cela ne suffit pas, effacez les données du site dans les réglages de Safari.
 
@@ -70,6 +78,7 @@ En cas de refus, le jeu se pilote au doigt. Pour que Safari repose la question, 
 ```
 index.html          Structure de la page et import de Three.js
 css/style.css       Interface et écrans
+manifest.webmanifest  Mode appli (écran d'accueil), avec icones/
 js/main.js          Boucle de jeu, états, caméra
 js/config.js        Tous les réglages (vitesse, carburant, sensibilité…)
 js/controles.js     Gyroscope, tactile, clavier

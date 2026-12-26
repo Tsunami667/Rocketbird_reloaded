@@ -15,6 +15,14 @@ export class Interface {
     this.boutonRejouer = $('btn-rejouer');
     this.record = this.lireRecord();
     this.afficherRecord();
+    this.proposerPleinEcran();
+  }
+
+  /** Safari sur iPhone n'offre pas le plein écran aux sites : on passe par l'écran d'accueil. */
+  proposerPleinEcran() {
+    const enAppli = navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+    if (!/iPhone|iPod/.test(navigator.userAgent) || enAppli) return;
+    $('aide-accueil').textContent = 'Pour jouer en plein écran : Partager, puis « Sur l’écran d’accueil ».';
   }
 
   // Le stockage peut être bloqué (navigation privée) : le jeu continue sans record persistant.
