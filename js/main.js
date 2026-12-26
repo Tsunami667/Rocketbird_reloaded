@@ -1,6 +1,6 @@
 // Point d'entrée : assemble les modules et gère la boucle de jeu.
 import * as THREE from 'three';
-import { CARBURANT, MONDE, SCORE, VOL } from './config.js';
+import { CARBURANT, MONDE, VOL } from './config.js';
 import { Controles } from './controles.js';
 import { Interface } from './interface.js';
 import { Monde } from './monde.js';
@@ -91,7 +91,6 @@ class Jeu {
   demarrer() {
     this.temps = 0;
     this.distance = 0;
-    this.etoiles = 0;
     this.carburant = CARBURANT.max;
     this.vitesse = VOL.vitesseDepart;
     this.oiseau.reinitialiser();
@@ -113,8 +112,6 @@ class Jeu {
       else this.interface.message('Flèches ← → ou Q / D pour diriger');
     }, 500);
   }
-
-  get score() { return Math.floor(this.distance) + this.etoiles * SCORE.parEtoile; }
 
   perdre(choc) {
     this.choc = choc;
@@ -156,12 +153,11 @@ class Jeu {
 
     this.carburant -= THREE.MathUtils.lerp(CARBURANT.consoDepart, CARBURANT.consoMax, difficulte) * dt;
     for (const position of etoiles) {
-      this.etoiles++;
       this.carburant += CARBURANT.parEtoile;
       this.particules.eclater(position, 9, ['#ffe36b', '#ffc91f', '#ffffff']);
     }
     this.carburant = THREE.MathUtils.clamp(this.carburant, 0, CARBURANT.max);
-    this.interface.actualiser(this.score, this.distance, this.carburant);
+    this.interface.actualiser(this.distance, this.carburant);
 
     if (choc) this.perdre(true);
     else if (this.carburant <= 0) this.perdre(false);
@@ -175,9 +171,7 @@ class Jeu {
     this.parcours.avancer(this.vitesse * dt, dt, Infinity, VOL.vitesseDepart, 0);
     this.tempsChute += dt;
     if (this.etat === 'chute' && this.tempsChute > DUREE_CHUTE) {
-      this.interface.afficherFin({
-        choc: this.choc, score: this.score, distance: this.distance, etoiles: this.etoiles,
-      });
+      this.interface.afficherFin({ choc: this.choc, distance: Math.floor(this.distance) });
       this.etat = 'fin';
     }
   }

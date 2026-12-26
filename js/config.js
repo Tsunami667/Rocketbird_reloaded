@@ -27,7 +27,8 @@ export const CARBURANT = {
   seuilBas: 25,
 };
 
-export const SCORE = { parEtoile: 10, cleStockage: 'rocketbird.record' };
+// Nouvelle clé : l'ancienne (« rocketbird.record ») mélangeait distance et bonus d'étoiles.
+export const CLE_RECORD = 'rocketbird.distance';
 
 export const PARCOURS = {
   premiereRangee: -55,

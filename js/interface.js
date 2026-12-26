@@ -1,8 +1,8 @@
 // Tout ce qui touche au DOM : écrans, compteurs, jauge, messages, record.
-import { CARBURANT, SCORE } from './config.js';
+import { CARBURANT, CLE_RECORD } from './config.js';
 
 const $ = (id) => document.getElementById(id);
-const nombre = (n) => Math.floor(n).toLocaleString('fr-FR');
+const metres = (n) => `${Math.floor(n).toLocaleString('fr-FR')} m`;
 
 /** N'écrit dans la page que si le texte a changé (appelé à chaque image). */
 function ecrire(element, texte) {
@@ -27,18 +27,18 @@ export class Interface {
 
   // Le stockage peut être bloqué (navigation privée) : le jeu continue sans record persistant.
   lireRecord() {
-    try { return Number(localStorage.getItem(SCORE.cleStockage)) || 0; } catch { return 0; }
+    try { return Number(localStorage.getItem(CLE_RECORD)) || 0; } catch { return 0; }
   }
 
-  enregistrerRecord(score) {
-    this.record = score;
-    try { localStorage.setItem(SCORE.cleStockage, String(score)); } catch { /* ignoré */ }
+  enregistrerRecord(distance) {
+    this.record = distance;
+    try { localStorage.setItem(CLE_RECORD, String(distance)); } catch { /* ignoré */ }
     this.afficherRecord();
   }
 
   afficherRecord() {
-    ecrire($('record'), nombre(this.record));
-    ecrire($('record-accueil'), this.record ? `Votre record : ${nombre(this.record)}` : '');
+    ecrire($('record'), metres(this.record));
+    ecrire($('record-accueil'), this.record ? `Votre record : ${metres(this.record)}` : '');
   }
 
   pret() {
@@ -50,9 +50,8 @@ export class Interface {
   /** Les écrans visibles dépendent uniquement de cet attribut (voir style.css). */
   changerEtat(etat) { document.body.dataset.etat = etat; }
 
-  actualiser(score, distance, carburant) {
-    ecrire($('score'), nombre(score));
-    ecrire($('distance'), nombre(distance));
+  actualiser(distance, carburant) {
+    ecrire($('distance'), metres(distance));
     $('jauge-niveau').style.transform = `scaleX(${carburant / CARBURANT.max})`;
     const jauge = $('carburant');
     jauge.classList.toggle('bas', carburant <= CARBURANT.seuilBas);
@@ -68,13 +67,12 @@ export class Interface {
     this.minuterie = setTimeout(() => m.classList.remove('visible'), duree);
   }
 
-  afficherFin({ choc, score, distance, etoiles }) {
-    const nouveauRecord = score > this.record;
-    if (nouveauRecord) this.enregistrerRecord(score);
+  afficherFin({ choc, distance }) {
+    const nouveauRecord = distance > this.record;
+    if (nouveauRecord) this.enregistrerRecord(distance);
     $('fin-cause').textContent = choc ? 'Vous avez percuté un obstacle.' : 'Plus une goutte de carburant.';
-    $('fin-score').textContent = nombre(score);
-    $('fin-detail').textContent = `${nombre(distance)} m, ${etoiles} étoile${etoiles > 1 ? 's' : ''}. `
-      + (nouveauRecord ? 'Nouveau record !' : `Record : ${nombre(this.record)}`);
+    $('fin-distance').textContent = metres(distance);
+    $('fin-detail').textContent = nouveauRecord ? 'Nouveau record !' : `Record : ${metres(this.record)}`;
     this.changerEtat('fin');
     this.boutonRejouer.focus({ preventScroll: true });
   }

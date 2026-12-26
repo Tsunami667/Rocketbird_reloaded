@@ -5,9 +5,9 @@ Jeu 3D pour navigateur inspiré du classique mobile RocketBird : un petit oiseau
 ## Règles
 
 - L'oiseau avance tout seul, de plus en plus vite.
-- Chaque étoile rend du carburant et rapporte 10 points ; chaque mètre rapporte 1 point.
+- Chaque étoile rend du carburant. Seule la distance parcourue compte.
 - La partie s'arrête au premier obstacle touché ou quand la jauge est vide.
-- Le meilleur score est conservé dans le navigateur (`localStorage`).
+- La meilleure distance est conservée dans le navigateur (`localStorage`).
 
 ## Contrôles
 
@@ -56,7 +56,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=4` (`?v=5`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=5` (`?v=6`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 
