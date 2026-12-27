@@ -293,11 +293,15 @@ export class Parcours {
     this.actualiserVoies(vitesse, difficulte);
 
     const resultat = { etoiles: [], choc: false };
-    this.portail = null;
+    this.grange = null; // celle que l'oiseau est en train de passer
     this.actifs = this.actifs.filter((o) => {
       const zAvant = o.z;
       o.z += d;
-      if (o.type === 'grange' && o.z > -5) this.portail = o; // la caméra doit passer la porte aussi
+      if (o.type === 'grange' && o.z > -5) {
+        // Choix du joueur, fixé à l'arrivée : 0 = par la porte, -1 ou 1 = à gauche ou à droite
+        o.cote ??= Math.abs(x - o.x) < TYPES.grange.murs.x ? 0 : Math.sign(x - o.x);
+        this.grange = o;
+      }
       const etoile = o.type === 'etoile';
       const touche = touchable && this.touche(o, zAvant, x, etoile ? 0 : VOL.rayon);
       if (touche && etoile) resultat.etoiles.push(new THREE.Vector3(o.x, VOL.altitude + 0.1, o.z));

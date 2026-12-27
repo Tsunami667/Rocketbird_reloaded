@@ -417,13 +417,17 @@ class Jeu {
     // En vol, la caméra suit l'oiseau sans fin, avec un retard dans les virages : il glisse vers
     // le bord de l'écran puis revient au centre. Abscisses relatives à l'oiseau.
     let ecart = -THREE.MathUtils.clamp(this.oiseau.virage, -1, 1) * ECART_VIRAGE * this.demiVue;
-    const { portail } = this.parcours;
-    if (portail && !menu) ecart = THREE.MathUtils.clamp(x + ecart, portail.x - 2.4, portail.x + 2.4) - x;
+    // Près d'une grange, la caméra prend le même chemin que l'oiseau, sans couper à travers les murs
+    const { grange } = this.parcours, libre = ecart;
+    if (grange && !menu) {
+      if (grange.cote === 0) ecart = THREE.MathUtils.clamp(x + ecart, grange.x - 2.4, grange.x + 2.4) - x;
+      else ecart = Math.max((x + ecart - grange.x) * grange.cote, 7.2) * grange.cote + grange.x - x;
+    }
     const position = menu ? [-decalage * 0.8, 2.7, 5.6] : [ecart, 1.7 + 2.8 * recul, 8 * recul];
     const visee = menu ? [-decalage, 1.75, 0] : [ecart, 1.9, -8];
     ['x', 'y', 'z'].forEach((axe, i) => {
       const p = this.positionCamera, v = this.viseeCamera;
-      const vivacite = axe === 'x' && !portail ? 4 : 9;
+      const vivacite = axe === 'x' && ecart === libre ? 4 : 9;
       p[axe] = immediat ? position[i] : amortir(p[axe], position[i], menu ? 3 : vivacite, dt);
       v[axe] = immediat ? visee[i] : amortir(v[axe], visee[i], menu ? 3 : vivacite, dt);
     });
