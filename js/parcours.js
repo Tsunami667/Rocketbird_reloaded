@@ -258,8 +258,8 @@ export class Parcours {
       && Math.abs(o.x - prevu(o.z)) < PARCOURS.porteeEtoile)) return;
     const z = PARCOURS.zSecours, vise = prevu(z);
     // Le joueur va entrer dans une séquence : l'étoile se place dans l'axe du passage
-    const zone = this.zones.find((s) => z < s.zDebut && z > s.zFin && Math.abs(vise - s.x) < PARCOURS.porteeEtoile);
-    const centre = zone ? zone.x : vise;
+    const zone = this.zones.find((s) => z < s.zDebut && z > s.zFin && Math.abs(vise - s.x) < s.demi - 6);
+    const centre = zone ? zone.milieu(zone.zDebut - zone.recul - z) : vise;
     const libre = (x) => this.actifs.every((o) => {
       if (o.type === 'etoile' || Math.abs(o.z - z) > o.dz + 2.5) return true;
       const ecart = Math.abs(o.x - x), { murs } = TYPES[o.type];
@@ -289,13 +289,18 @@ export class Parcours {
       const zDebut = z; // la zone libre commence ici
       z -= SEQUENCES.espace;
       // Entrée centrée sur le joueur, mais toujours à portée de la sortie précédente
-      const portee = VOL.vitesseLaterale * (SEQUENCES.espace / vitesse) * this.mode.corridorShift;
+      const { maxSpeed, accelerationRate } = this.mode;
+      const vitesseSurPlace = Math.min(maxSpeed, vitesse + accelerationRate * ((100 - z) / 100));
+      const portee = VOL.vitesseLaterale * (SEQUENCES.espace / vitesseSurPlace) * this.mode.corridorShift;
       const x = borner(vise, xPrecedent - portee, xPrecedent + portee);
       this.derniereSequence = tirerSequence(this.derniereSequence);
-      const s = creerSequence(this.derniereSequence, { mode: this.mode, vitesse });
+      const s = creerSequence(this.derniereSequence, { mode: this.mode, vitesse: vitesseSurPlace });
       for (const o of s.objets) this.sortir(o.type, x + o.x, z - o.s, o);
+      const zEntree = z;
       z -= s.longueur;
-      this.zones.push({ nom: this.derniereSequence, x, xSortie: x, demi: s.demi, zDebut, zFin: z - SEQUENCES.espace });
+      // Milieu du passage à la profondeur `p` au-delà de l'entrée
+      const milieu = (p) => x + (s.axe && p > 0 && p < s.longueur ? s.axe(p) : 0);
+      this.zones.push({ nom: this.derniereSequence, x, xSortie: x, demi: s.demi, milieu, recul: zDebut - zEntree, zDebut, zFin: z - SEQUENCES.espace });
       xPrecedent = x;
     }
     this.zSequence = z - SEQUENCES.espace - hasard(...SEQUENCES.intervalle);

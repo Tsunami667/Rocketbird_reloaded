@@ -3,7 +3,7 @@
 // Chacune est décrite dans son propre repère : `x` par rapport à l'axe d'entrée,
 // `s` en mètres depuis le début de la séquence, dans le sens du vol.
 import { VOL } from './config.js';
-import { hasard } from './outils.js';
+import { borner, hasard } from './outils.js';
 
 const QUART = Math.PI / 2;
 const choisir = (liste) => liste[Math.floor(Math.random() * liste.length)];
@@ -30,10 +30,12 @@ const SEQUENCES = {
 
   /** Chemin droit ou en S entre deux haies d'arbres serrés. */
   allee({ mode, vitesse }) {
-    const longueur = hasard(50, 70), demi = demiPassage(mode) + 1.3, objets = [];
-    // L'ondulation reste loin de ce que l'oiseau peut suivre, même à pleine vitesse
-    const pente = (VOL.vitesseLaterale / vitesse) * 0.45;
-    const ampleur = Math.random() < 0.3 ? 0 : choisir([-1, 1]) * Math.min((pente * longueur) / (Math.PI * 2), 4.5);
+    const droite = Math.random() < 0.3, demi = demiPassage(mode) + 1.3, objets = [];
+    // Un S s'allonge avec la vitesse, pour laisser le temps d'enchaîner les deux virages
+    const longueur = droite ? hasard(50, 70) : borner(vitesse * 3.2, 75, 125) * hasard(0.95, 1.1);
+    // Le virage le plus serré demande 75 % de ce que l'oiseau peut tourner
+    const pente = (VOL.vitesseLaterale / vitesse) * 0.75;
+    const ampleur = droite ? 0 : choisir([-1, 1]) * Math.min((pente * longueur) / (Math.PI * 2), 7);
     const centre = (s) => Math.sin((s / longueur) * Math.PI * 2) * ampleur;
     const essences = choisir([['arbreRond'], ['sapin'], ['arbreRond', 'sapin']]);
     const pas = 3.7, arbres = Math.round(longueur / pas);
@@ -50,7 +52,7 @@ const SEQUENCES = {
       const s = longueur * (etoiles === 1 ? hasard(0.35, 0.75) : 0.3 + i * 0.42);
       objets.push({ type: 'etoile', x: centre(s) + hasard(-1.2, 1.2), s });
     }
-    return { objets, longueur, demi: demi + Math.abs(ampleur) + 6.5 };
+    return { objets, longueur, demi: demi + Math.abs(ampleur) + 6.5, axe: centre };
   },
 
   /** Grange ouverte de part en part ; l'étoile à l'intérieur récompense la traversée. */
@@ -69,5 +71,9 @@ const SEQUENCES = {
 /** Tire une séquence au hasard, jamais deux fois la même d'affilée. */
 export const tirerSequence = (precedente) => choisir(Object.keys(SEQUENCES).filter((nom) => nom !== precedente));
 
-/** @returns {{objets: object[], longueur: number, demi: number}} `demi` : demi-largeur du terrain à réserver */
+/**
+ * @param options.vitesse vitesse prévue quand le joueur traversera la séquence
+ * @returns {{objets: object[], longueur: number, demi: number, axe?: (s: number) => number}}
+ *   `demi` : demi-largeur du terrain à réserver ; `axe` : milieu du passage, s'il serpente
+ */
 export const creerSequence = (nom, options) => SEQUENCES[nom](options);
