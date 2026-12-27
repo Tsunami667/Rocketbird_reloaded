@@ -86,7 +86,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=20` (`?v=21`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=21` (`?v=22`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 

@@ -40,13 +40,13 @@ const sapin = (neige) => fusionner(
   ]),
 );
 
-/** Palissade blanche ; en hiver, elle est en bois pour se détacher de la neige. */
+/** Palissade en bois chaud à chapeaux foncés, lisible sur l'horizon doré comme sur la neige. */
 function cloture(neige) {
-  const morceaux = [], planche = neige ? '#a8693c' : '#ffffff', barre = neige ? '#8a5430' : CREME;
-  for (const y of [0.8, 1.6]) morceaux.push(piece(boite(5.4, 0.26, 0.14), barre, { pos: [0, y, 0] }));
+  const morceaux = [], planches = ['#b06a35', '#9c5a2b', '#bd7840'];
+  for (const y of [0.8, 1.6]) morceaux.push(piece(boite(5.4, 0.26, 0.14), BOIS_FONCE, { pos: [0, y, 0] }));
   for (let i = -2; i <= 2; i++) {
-    morceaux.push(piece(boite(0.4, 2.1, 0.24), planche, { pos: [i * 1.25, 1.05, 0.05] }));
-    morceaux.push(piece(new THREE.ConeGeometry(0.29, 0.35, 4), planche, { pos: [i * 1.25, 2.27, 0.05], rot: [0, Math.PI / 4, 0] }));
+    morceaux.push(piece(boite(0.4, 2.1, 0.24), planches[(i + 2) % 3], { pos: [i * 1.25, 1.05, 0.05] }));
+    morceaux.push(piece(new THREE.ConeGeometry(0.31, 0.38, 4), BOIS_FONCE, { pos: [i * 1.25, 2.27, 0.05], rot: [0, Math.PI / 4, 0] }));
     if (neige) morceaux.push(rond(0.27, NEIGE, { pos: [i * 1.25, 2.32, 0.05], ech: [1, 0.65, 0.9] }, 1));
   }
   return fusionner(morceaux);
@@ -322,12 +322,27 @@ export const MODELES_HIVER = {
 };
 
 /** Étoile dorée à cinq branches. */
-export const geometrieEtoile = (() => {
+/** Étoile extrudée, élargie de `marge` tout autour (y compris devant et derrière). */
+const formeEtoile = (marge = 0) => {
   const points = Array.from({ length: 10 }, (_, i) => {
     const r = i % 2 ? 0.34 : 0.7, a = Math.PI / 2 + i * Math.PI / 5;
     return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r);
   });
   return new THREE.ExtrudeGeometry(new THREE.Shape(points), {
-    depth: 0.14, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.07, bevelSegments: 1,
+    depth: 0.14, bevelEnabled: true, bevelThickness: 0.09 + marge, bevelSize: 0.07 + marge, bevelSegments: 1,
   }).translate(0, 0, -0.07);
+};
+
+/** Dégradé du jaune d'or, en haut, à l'orangé, en bas. */
+export const geometrieEtoile = (() => {
+  const g = formeEtoile(), { position } = g.attributes;
+  const haut = new THREE.Color('#ffd400'), bas = new THREE.Color('#ff8a00'), c = new THREE.Color();
+  const couleurs = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    c.lerpColors(bas, haut, THREE.MathUtils.smoothstep(position.getY(i), -0.7, 0.45)).toArray(couleurs, i * 3);
+  }
+  return g.setAttribute('color', new THREE.BufferAttribute(couleurs, 3));
 })();
+
+/** Même forme en plus grand : seules ses faces arrière sont dessinées, elles cernent l'étoile. */
+export const geometrieContourEtoile = formeEtoile(0.085);

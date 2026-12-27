@@ -8,8 +8,8 @@
 // Des séquences scriptées (voir sequences.js) s'intercalent sur la trajectoire du joueur.
 import * as THREE from 'three';
 import { MONDE, PARCOURS, SEQUENCES, VOL } from './config.js';
-import { MODELES, MODELES_HIVER, geometrieEtoile } from './modeles.js';
-import { amortir, borner, hasard, materiauDecor, materiauToon } from './outils.js';
+import { MODELES, MODELES_HIVER, geometrieContourEtoile, geometrieEtoile } from './modeles.js';
+import { amortir, borner, courber, hasard, materiauDecor, materiauToon } from './outils.js';
 import { creerSequence, tirerSequence } from './sequences.js';
 
 // Demi-dimensions de collision (dx, dz) et fréquence d'apparition au hasard.
@@ -17,8 +17,8 @@ import { creerSequence, tirerSequence } from './sequences.js';
 const TYPES = {
   arbreRond: { dx: 1.15, dz: 1.1, poids: 4, max: 260, feuillage: true },
   sapin: { dx: 1.05, dz: 1, poids: 3, max: 260, feuillage: true },
-  cloture: { dx: 2.7, dz: 0.2, poids: 3, max: 140 },
-  barriere: { dx: 2.35, dz: 0.25, poids: 1.5, max: 140 },
+  cloture: { dx: 2.7, dz: 0.2, poids: 3, max: 140, bois: true },
+  barriere: { dx: 2.35, dz: 0.25, poids: 1.5, max: 140, bois: true },
   foin: { dx: 1.1, dz: 0.75, poids: 3, max: 120 },
   epouvantail: { dx: 1.1, dz: 0.35, poids: 1, max: 50 },
   epouvantailRouge: { dx: 1.1, dz: 0.35, poids: 1, max: 50 },
@@ -34,6 +34,10 @@ const POIDS_TOTAL = NOMS.reduce((s, n) => s + TYPES[n].poids, 0);
 
 // Multipliées à la couleur du feuillage : des arbres tous un peu différents
 const FEUILLAGE = ['#ffffff', '#fff3d0', '#ffe9b8', '#e9f5e0'].map((c) => new THREE.Color(c));
+// De même pour le bois des barrières
+const BOIS = ['#ffffff', '#ffe6cf', '#f2d9c4', '#e3d3c8'].map((c) => new THREE.Color(c));
+// La nuit, le bois brun se confondrait avec le ciel : il est nettement éclairci
+const BOIS_NUIT = BOIS.map((c) => c.clone().multiply(new THREE.Color(3.4, 3.1, 2.3)));
 const HAUTEUR_AILES = 5.9; // axe des ailes du moulin
 
 function tirerType() {
@@ -43,12 +47,12 @@ function tirerType() {
 
 /** Tous les exemplaires d'un modèle, dessinés en un seul appel. */
 class Lot {
-  constructor(scene, geometrie, matiere, max, { ombre = true, teintes = false } = {}) {
+  constructor(scene, geometrie, matiere, max, { ombre = true, portee = true, teintes = false } = {}) {
     this.max = max;
     this.mesh = new THREE.InstancedMesh(geometrie, matiere, max);
     this.mesh.count = 0;
     this.mesh.frustumCulled = false; // la courbure déplace les sommets
-    this.mesh.castShadow = true;
+    this.mesh.castShadow = portee;
     this.mesh.receiveShadow = ombre;
     if (teintes) this.mesh.setColorAt(0, FEUILLAGE[0]);
     scene.add(this.mesh);
@@ -72,13 +76,21 @@ class Lot {
 
 export class Parcours {
   constructor(scene) {
-    this.matiereEtoile = materiauToon({ color: '#ffc91f', emissive: '#d98a00', emissiveIntensity: 0.6 });
+    // Ni l'étoile ni son contour ne pâlissent dans la brume : on les repère de loin
+    this.matiereEtoile = materiauToon({ vertexColors: true, emissive: '#ff9d00', fog: false });
+    const contour = courber(new THREE.MeshBasicMaterial({ color: '#8a4b08', side: THREE.BackSide, fog: false }));
+    const pastille = courber(new THREE.MeshBasicMaterial({ color: '#2b1a10', transparent: true, opacity: 0.42, depthWrite: false }));
     this.lots = {};
-    for (const [type, { max, feuillage }] of Object.entries(TYPES)) {
+    for (const [type, { max, feuillage, bois }] of Object.entries(TYPES)) {
       const etoile = type === 'etoile';
       this.lots[type] = new Lot(scene, etoile ? geometrieEtoile : MODELES[type],
-        etoile ? this.matiereEtoile : materiauDecor, max, { ombre: !etoile, teintes: feuillage });
+        etoile ? this.matiereEtoile : materiauDecor, max, { ombre: !etoile, portee: !etoile, teintes: feuillage || bois });
     }
+    const { max } = TYPES.etoile, sansOmbre = { ombre: false, portee: false };
+    this.lots.contourEtoile = new Lot(scene, geometrieContourEtoile, contour, max, sansOmbre);
+    // Ombre ronde à l'aplomb de l'étoile, et non dans l'axe du soleil : elle indique où passer
+    this.lots.ombreEtoile = new Lot(scene, new THREE.CircleGeometry(0.72, 20).rotateX(-Math.PI / 2), pastille, max, sansOmbre);
+    this.lots.ombreEtoile.mesh.renderOrder = 1;
     this.lots.ailesMoulin = new Lot(scene, MODELES.ailesMoulin, materiauDecor, TYPES.moulin.max);
     this.repere = new THREE.Object3D();
     this.actifs = [];
@@ -97,7 +109,7 @@ export class Parcours {
     this.mode = mode;
     this.x = this.xPrecedent = x;
     this.derive = 0; // vitesse latérale moyenne du joueur
-    this.matiereEtoile.emissiveIntensity = mode.ambiance === 'nuit' ? 1.1 : 0.6;
+    this.matiereEtoile.emissiveIntensity = mode.ambiance === 'nuit' ? 0.75 : 0.5;
     const modeles = mode.ambiance === 'hiver' ? MODELES_HIVER : MODELES;
     for (const type of Object.keys(TYPES)) if (type !== 'etoile') this.lots[type].mesh.geometry = modeles[type];
     this.actifs = [];
@@ -116,13 +128,14 @@ export class Parcours {
 
   /** @param rot 0 ou un quart de tour : la boîte de collision tourne avec l'objet */
   sortir(type, x, z, { rot = 0, ech = 1, voie = null } = {}) {
-    const { dx, dz, feuillage } = TYPES[type];
+    const { dx, dz, feuillage, bois } = TYPES[type];
+    const teintes = feuillage ? FEUILLAGE : !bois ? null : this.mode.ambiance === 'nuit' ? BOIS_NUIT : BOIS;
     this.actifs.push({
       type, x, z, rot, ech, voie,
       dx: (rot ? dz : dx) * ech,
       dz: (rot ? dx : dz) * ech,
       phase: z * 0.25,
-      teinte: feuillage ? FEUILLAGE[Math.floor(Math.random() * FEUILLAGE.length)] : null,
+      teinte: teintes && teintes[Math.floor(Math.random() * teintes.length)],
     });
   }
 
@@ -204,7 +217,7 @@ export class Parcours {
       if (poses.some((p) => Math.abs(p.x - x) < p.dx + dx + 0.3)) continue;
       if (this.reserve(x, z, dx)) continue;
       // Les ailes d'un moulin dépassent l'horizon de plus loin : pas de moulin qui surgit à vue
-      if (type === 'moulin' && !this.neuf && Math.hypot(x - this.x, z - 8) < 102) continue;
+      if (type === 'moulin' && !this.neuf && Math.hypot(x - this.x, z - 8) < 108) continue;
       poses.push({ x, dx });
       this.sortir(type, x, z, { ech, voie: voie.indice });
     }
@@ -372,6 +385,16 @@ export class Parcours {
         r.position.set(o.x, VOL.altitude + 0.1 + Math.sin(t * 3 + o.phase) * 0.15, o.z);
         r.rotation.set(0, t * 3 + o.phase, 0);
         r.scale.setScalar(1.05 + Math.sin(t * 6 + o.phase) * 0.12);
+        r.updateMatrix();
+        this.lots.etoile.ajouter(r.matrix);
+        this.lots.contourEtoile.ajouter(r.matrix);
+        // Plus l'étoile monte, plus son ombre rétrécit
+        r.scale.setScalar(1.05 - (r.position.y - VOL.altitude) * 0.6);
+        r.position.y = 0.06;
+        r.rotation.set(0, 0, 0);
+        r.updateMatrix();
+        this.lots.ombreEtoile.ajouter(r.matrix);
+        continue;
       } else {
         r.position.set(o.x, 0, o.z);
         r.rotation.set(0, o.rot, 0);
