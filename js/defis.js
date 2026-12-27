@@ -16,7 +16,7 @@ export const DEFIS = [
   { id: 'tempete', nom: 'Dans la tempête', texte: 'Atteindre 300 m en Turbo Rocket', but: 300, unite: 'm', mesure: (p, b) => dans('turbo', p, b) },
   { id: 'polaire', nom: 'Pilote polaire', texte: 'Atteindre 500 m en Difficile', but: 500, unite: 'm', mesure: (p, b) => dans('difficile', p, b) },
   { id: 'globe', nom: 'Globe-trotteur', texte: `Atteindre ${DISTANCE_TOUR} m dans les 4 modes`, but: 4, mesure: (p, b) => Object.keys(CONFIG).filter((m) => dans(m, p, b) >= DISTANCE_TOUR).length },
-  { id: 'collection', nom: 'Collectionneur', texte: 'Débloquer 5 éléments au Hangar', but: 5, mesure: (p, b) => b.elements },
+  { id: 'collection', nom: 'Collectionneur', texte: 'Obtenir 5 éléments au Hangar', but: 5, mesure: (p, b) => b.elements },
   { id: 'legende', nom: 'Légende du ciel', texte: 'Cumuler 100 étoiles au total', but: 100, mesure: (p, b) => b.etoiles + p.etoiles },
   { id: 'veteran', nom: 'Vétéran', texte: 'Parcourir 1 500 m en Normal', but: 1500, unite: 'm', mesure: (p, b) => dans('normal', p, b) },
   { id: 'marathon', nom: 'Marathonien', texte: 'Voler 10 000 m au total', but: 10000, unite: 'm', mesure: (p, b) => b.cumul + p.distance },
@@ -73,6 +73,12 @@ export class Defis {
     const reussis = this.suivre(partie);
     this.enregistrer();
     return reussis;
+  }
+
+  /** Après un achat au Hangar, hors de toute partie. */
+  verifier() {
+    this.commencer();
+    return this.suivre({ mode: null, distance: 0, etoiles: 0, sauvetages: 0 });
   }
 
   oublierNouveau() {

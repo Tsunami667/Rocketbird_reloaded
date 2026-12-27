@@ -15,7 +15,7 @@ import { Vent } from './vent.js';
 import {
   ajouterAuTop, enregistrerMode, enregistrerMuet, enregistrerSensibilite, lireMode, lireMuet, lireSensibilite, lireTop,
 } from './scores.js';
-import { cumuler, enregistrerSkin, lireSkin } from './skins.js';
+import { crediterEtoile, cumuler, enregistrerSkin, lireSkin } from './skins.js';
 import { Sons } from './sons.js';
 
 const FOV_MAX = 58;      // champ de vision vertical, en degrés
@@ -87,7 +87,14 @@ class Jeu {
         this.oiseau.habiller(skin);
         enregistrerSkin(skin);
       },
+      feter: () => {
+        this.sons.debloquer();
+        this.sons.achat();
+        this.particules.eclater(this.oiseau.groupe.position, 26, ['#ffd84a', '#ff6b57', '#7fd6ff', '#ffffff'], 5);
+        this.annoncerTrophees(this.defis.verifier()); // « Collectionneur »
+      },
     });
+    this.ecouterRotation(toile);
     this.interface.surRayon((type) => this.oiseau.presenter(type));
     this.controles.sensibilite = lireSensibilite();
     this.interface.surSensibilite(this.controles.sensibilite, (s) => {
@@ -108,6 +115,34 @@ class Jeu {
   changerEtat(etat) {
     this.etat = etat;
     this.interface.changerEtat(etat);
+  }
+
+  /** Au Hangar, le doigt ou la souris fait tourner l'oiseau. */
+  ecouterRotation(toile) {
+    let doigt = null;
+    const RADIANS_PAR_PIXEL = 0.011;
+    toile.addEventListener('pointerdown', (e) => {
+      if (doigt || document.body.dataset.etat !== 'hangar') return;
+      doigt = { id: e.pointerId, x: e.clientX, date: e.timeStamp, elan: 0 };
+      this.oiseau.elanRotation = 0;
+      toile.classList.add('saisie');
+    });
+    toile.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== doigt?.id) return;
+      const angle = (e.clientX - doigt.x) * RADIANS_PAR_PIXEL, duree = Math.max(e.timeStamp - doigt.date, 1) / 1000;
+      this.oiseau.tourner(angle);
+      Object.assign(doigt, { x: e.clientX, date: e.timeStamp, elan: doigt.elan * 0.5 + (angle / duree) * 0.5 });
+    });
+    const lacher = (e) => {
+      if (e.pointerId !== doigt?.id) return;
+      // Pas d'élan si le doigt s'est arrêté avant de se lever
+      const vif = e.type === 'pointerup' && e.timeStamp - doigt.date < 80;
+      this.oiseau.elanRotation = vif ? THREE.MathUtils.clamp(doigt.elan, -9, 9) : 0;
+      doigt = null;
+      toile.classList.remove('saisie');
+    };
+    toile.addEventListener('pointerup', lacher);
+    toile.addEventListener('pointercancel', lacher);
   }
 
   redimensionner() {
@@ -350,6 +385,7 @@ class Jeu {
       this.carburant += starFuelGain;
       this.particules.eclater(position, 20, ['#ffd84a', '#ffbf1f', '#fff3b0'], 7);
       this.etoiles++;
+      crediterEtoile();
       this.interface.signalerEtoile();
       this.sons.etoile();
     }

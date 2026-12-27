@@ -105,6 +105,8 @@ export class Parcours {
     this.voies.clear();
     this.zSequence = MONDE.zApparition - SEQUENCES.premiere;
     this.derniereSequence = null;
+    this.depuisEtoile = 0; // mètres parcourus depuis la dernière étoile à portée du joueur
+    this.depuisSecours = PARCOURS.ecartSecours; // et depuis la dernière étoile de sécurité
     this.neuf = true;
     this.actualiserVoies(mode.baseSpeed, 0);
     this.dessiner();
@@ -242,6 +244,33 @@ export class Parcours {
     return { x: proche.x + Math.sign(couloir - proche.x) * (proche.dx + 1) };
   }
 
+  /**
+   * Filet de sécurité contre la panne sèche : trop longtemps sans étoile à portée, et aucune
+   * en vue sur la trajectoire, on en pose une derrière l'horizon. Si le joueur change de cap
+   * entre-temps, une autre suit : une étoile que l'on ne croisera pas ne compte pas.
+   */
+  assurerEtoile(vitesse, d) {
+    this.depuisSecours += d;
+    if (this.depuisEtoile < this.mode.maxDistanceWithoutStar + PARCOURS.zSecours) return;
+    if (this.depuisSecours < PARCOURS.ecartSecours) return;
+    const prevu = (z) => this.x + this.derive * (-z / vitesse) * 0.8;
+    if (this.actifs.some((o) => o.type === 'etoile' && o.z < 0 && o.z >= PARCOURS.zSecours - 1
+      && Math.abs(o.x - prevu(o.z)) < PARCOURS.porteeEtoile)) return;
+    const z = PARCOURS.zSecours, vise = prevu(z);
+    // Le joueur va entrer dans une séquence : l'étoile se place dans l'axe du passage
+    const zone = this.zones.find((s) => z < s.zDebut && z > s.zFin && Math.abs(vise - s.x) < PARCOURS.porteeEtoile);
+    const centre = zone ? zone.x : vise;
+    const libre = (x) => this.actifs.every((o) => {
+      if (o.type === 'etoile' || Math.abs(o.z - z) > o.dz + 2.5) return true;
+      const ecart = Math.abs(o.x - x), { murs } = TYPES[o.type];
+      return murs ? Math.abs(ecart - murs.x) > murs.dx + 1.4 : ecart > o.dx + 1.4;
+    });
+    const ecart = [0, 1, -1, 2, -2, 3, -3, 4, -4].find((e) => libre(centre + e));
+    if (ecart === undefined) return; // trop encombré : nouvel essai un peu plus loin
+    this.sortir('etoile', centre + ecart, z);
+    this.depuisSecours = 0;
+  }
+
   // ---------- Séquences ----------
 
   /** Prépare une séquence, parfois deux de suite, là où le joueur devrait se trouver. */
@@ -291,6 +320,8 @@ export class Parcours {
     this.zSequence += d;
     if (this.zSequence > MONDE.zApparition) this.lancerSequences(vitesse);
     this.actualiserVoies(vitesse, difficulte);
+    this.depuisEtoile += d;
+    if (touchable) this.assurerEtoile(vitesse, d);
 
     const resultat = { etoiles: [], choc: false };
     this.grange = null; // celle que l'oiseau est en train de passer
@@ -304,6 +335,7 @@ export class Parcours {
       }
       const etoile = o.type === 'etoile';
       const touche = touchable && this.touche(o, zAvant, x, etoile ? 0 : VOL.rayon);
+      if (etoile && (touche || (zAvant < 0 && o.z >= 0 && Math.abs(o.x - x) < PARCOURS.porteeEtoile))) this.depuisEtoile = 0;
       if (touche && etoile) resultat.etoiles.push(new THREE.Vector3(o.x, VOL.altitude + 0.1, o.z));
       else if (touche) resultat.choc = true;
       return !(touche && etoile) && o.z < MONDE.zDisparition;

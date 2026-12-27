@@ -11,6 +11,9 @@
  *  obstacleDensity   1 = normal ; joue sur le nombre d'obstacles et l'écart entre rangées
  *  corridorMargin    espace libre garanti de chaque côté de l'oiseau
  *  corridorShift     ampleur des détours imposés (à garder sous 0.8 pour rester faisable)
+ *  maxDistanceWithoutStar  distance de sécurité : au-delà de tant de mètres sans croiser d'étoile
+ *                    à sa portée, le joueur en trouve une sur sa trajectoire
+ *                    (à pleine vitesse, starFuelGain rembourse au moins cette distance)
  *  ambiance          décor et lumière du mode (voir AMBIANCES dans monde.js)
  *  precipitation     'neige' ou 'pluie' ; turbo : fusée plus puissante à flamme bleue
  *  riskyStars        part des étoiles posées au ras d'un obstacle
@@ -21,24 +24,28 @@ export const CONFIG = {
     baseSpeed: 14, maxSpeed: 32, accelerationRate: 0.6,
     fuelDrainRate: 1.6, starFuelGain: 14, starSpawnRate: 0.58,
     obstacleDensity: 0.7, corridorMargin: 1.5, corridorShift: 0.45, riskyStars: 0.2,
+    maxDistanceWithoutStar: 110,
   },
   normal: {
     nom: 'Normal', ambiance: 'doree',
     baseSpeed: 18, maxSpeed: 44, accelerationRate: 1,
     fuelDrainRate: 2.5, starFuelGain: 13, starSpawnRate: 0.58,
     obstacleDensity: 1, corridorMargin: 1.1, corridorShift: 0.55, riskyStars: 0.4,
+    maxDistanceWithoutStar: 105,
   },
   difficile: {
     nom: 'Difficile', ambiance: 'hiver', precipitation: 'neige',
     baseSpeed: 23, maxSpeed: 53, accelerationRate: 1.5,
     fuelDrainRate: 3, starFuelGain: 13, starSpawnRate: 0.55,
     obstacleDensity: 1.2, corridorMargin: 0.95, corridorShift: 0.6, riskyStars: 0.5,
+    maxDistanceWithoutStar: 110,
   },
   turbo: {
     nom: 'Turbo Rocket', ambiance: 'nuit', precipitation: 'pluie', turbo: true,
     baseSpeed: 26, maxSpeed: 60, accelerationRate: 2.4,
     fuelDrainRate: 3.3, starFuelGain: 13, starSpawnRate: 0.58,
     obstacleDensity: 1.35, corridorMargin: 0.85, corridorShift: 0.68, riskyStars: 0.6,
+    maxDistanceWithoutStar: 115,
   },
 };
 export const MODE_DEFAUT = 'normal';
@@ -73,6 +80,7 @@ export const STOCKAGE = {
   mode: 'rocketbird.mode',
   sensibilite: 'rocketbird.sensibilite',
   muet: 'rocketbird.muet',
+  solde: 'starBalance',               // étoiles à dépenser au Hangar
   etoiles: 'rocketbird.etoiles',      // total attrapé, toutes parties confondues
   meilleure: 'rocketbird.meilleure',  // meilleure distance, tous modes confondus
   defis: 'rocketbird.defis',          // progression des défis et trophées gagnés
@@ -89,6 +97,9 @@ export const PARCOURS = {
   intervalleMin: 0.75,
   rayonEtoile: 1.4,
   rangeesSansEtoileMax: 3, // au-delà, une étoile est garantie
+  zSecours: -88,         // l'étoile de sécurité naît ici, encore cachée par l'horizon
+  ecartSecours: 30,      // au plus une étoile de sécurité tous les tant de mètres
+  porteeEtoile: 5,       // une étoile qui passe à moins de tant de mètres compte comme croisée
   ecartEtoile: 3.5,      // distance maximale d'une étoile au couloir libre
 };
 

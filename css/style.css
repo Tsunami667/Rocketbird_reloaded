@@ -270,7 +270,45 @@ kbd {
 #btn-retour { align-self: flex-start; }
 
 /* Hangar */
-#ecran-hangar, #ecran-trophees { width: min(560px, 62vw); }
+#ecran-hangar, #ecran-trophees { width: var(--large); }
+:root { --large: min(560px, 62vw); }
+#ecran-hangar .entete { gap: 10px; }
+#ecran-hangar .entete > div { margin-right: auto; }
+#ecran-hangar .entete .bouton { padding: 8px 18px; }
+#hangar-bourse {
+  flex: none;
+  padding: 4px 13px;
+  border: 3px solid var(--encre);
+  border-radius: 15px;
+  background: #fff;
+  color: #b77900;
+  font-size: 19px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+#hangar-solde { color: var(--encre); font-weight: 700; font-variant-numeric: tabular-nums; }
+#btn-hasard { display: flex; align-items: center; justify-content: center; gap: 7px; }
+#btn-hasard svg { flex: none; width: 25px; height: 25px; }
+#btn-hasard rect { fill: var(--jaune); stroke: var(--encre); stroke-width: 2.5; }
+#btn-hasard circle { fill: var(--encre); }
+#hangar-achat {
+  position: absolute;
+  left: calc(var(--bord-g) + 1vw + var(--large) + 8px);
+  right: 8px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  pointer-events: none; /* le doigt peut tourner l'oiseau à travers le texte */
+}
+[data-etat="hangar"] #hangar-achat { display: flex; }
+#hangar-info { padding: 3px 12px; border-radius: 12px; background: rgb(255 248 227 / .86); font-size: 14px; font-weight: 600; line-height: 1.2; }
+#btn-acheter { padding: 8px 18px; font-size: 18px; pointer-events: auto; }
+[hidden] { display: none !important; }
+[data-etat="hangar"] #scene { cursor: grab; }
+[data-etat="hangar"] #scene.saisie { cursor: grabbing; }
 #hangar-onglets { display: flex; gap: 6px; }
 #hangar-onglets button {
   flex: 1;
@@ -322,6 +360,7 @@ kbd {
 .choix-skin i { grid-row: 1 / span 2; width: 22px; height: 22px; border: 2px solid var(--encre); border-radius: 50%; }
 .choix-skin b { grid-row: 1 / span 2; font-size: 14px; font-weight: 600; }
 .choix-skin small { white-space: nowrap; font-size: 12.5px; font-weight: 600; color: #7d6248; }
+.choix-skin small.abordable { color: #2c7a1f; }
 .choix-skin small, .choix-skin b:has(+ small) { grid-row: auto; grid-column: 2; }
 .choix-skin.equipe span { border-color: var(--encre); background: var(--jaune); }
 .choix-skin input:focus-visible + span { outline: 3px solid var(--encre); outline-offset: 2px; }
@@ -418,7 +457,10 @@ kbd {
 
 /* Petits téléphones : panneau plus large, cartes plus compactes */
 @media (max-width: 800px) {
-  #ecran-hangar, #ecran-trophees { width: 68vw; }
+  :root { --large: 68vw; }
+  #btn-hasard span { display: none; }
+  #ecran-hangar .entete { gap: 8px; }
+  #ecran-hangar .entete .bouton { padding: 8px 14px; font-size: 18px; }
   #ecran-accueil .boutons { gap: 8px; }
   #ecran-accueil .secondaire { padding: 8px 12px; }
   #btn-trophees span { display: none; }

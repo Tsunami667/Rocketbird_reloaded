@@ -2,7 +2,9 @@
 import { CARBURANT, CONFIG } from './config.js';
 import { DEFIS } from './defis.js';
 import { lireTop } from './scores.js';
-import { aDesNouveautes, CATALOGUE, lireDebloques, lireSkin, lireStats, oublierNouveautes } from './skins.js';
+import {
+  acheter, aDesNouveautes, CATALOGUE, lireDebloques, lireSkin, lireSolde, lireStats, oublierNouveautes, tirerSkin,
+} from './skins.js';
 
 const $ = (id) => document.getElementById(id);
 const metres = (n) => `${Math.floor(n).toLocaleString('fr-FR')} m`;
@@ -10,6 +12,7 @@ const metres = (n) => `${Math.floor(n).toLocaleString('fr-FR')} m`;
 /** Deux noms au plus, puis le nombre restant : une première partie peut tout débloquer d'un coup. */
 const enumerer = (noms) => noms.slice(0, 2).join(', ') + (noms.length > 2 ? ` et ${pluriel(noms.length - 2, 'autre')}` : '');
 
+const nombre = (n) => n.toLocaleString('fr-FR');
 const pluriel = (n, mot) => `${n.toLocaleString('fr-FR')} ${mot}${n > 1 ? 's' : ''}`;
 
 /** N'écrit dans la page que si le texte a changé (appelé à chaque image). */
@@ -73,6 +76,8 @@ export class Interface {
     this.boutonJouer = $('btn-jouer');
     this.boutonRejouer = $('btn-rejouer');
     this.boutonMenu = $('btn-menu');
+    $('btn-hasard').addEventListener('click', () => this.tirerTenue());
+    $('btn-acheter').addEventListener('click', () => this.acheterApercu());
     $('btn-hangar').addEventListener('click', () => this.ouvrirHangar());
     $('btn-hangar-retour').addEventListener('click', () => {
       this.presenterRayon(null);
@@ -169,7 +174,6 @@ export class Interface {
     const barre = element('span', 'progression');
     barre.append(element('i', ''));
     barre.firstChild.style.width = `${gagne ? 100 : (valeur / but) * 100}%`;
-    const nombre = (n) => n.toLocaleString('fr-FR');
     const statut = element('small', 'statut', gagne ? 'Débloqué' : `${nombre(valeur)} / ${nombre(but)} ${unite}`.trim());
     ligne.append(coupe, element('b', '', nom), element('span', 'consigne', texte), barre, statut);
     return ligne;
@@ -192,71 +196,70 @@ export class Interface {
 
   // ---------- Hangar ----------
 
-  /** `essayer` habille l'oiseau ; `choisir` l'habille et enregistre la tenue. */
-  surSkin({ essayer, choisir }) {
+  /** `essayer` habille l'oiseau ; `choisir` l'habille et enregistre la tenue ; `feter` salue un achat. */
+  surSkin({ essayer, choisir, feter }) {
     this.essayerSkin = essayer;
     this.choisirSkin = choisir;
+    this.feterAchat = feter;
   }
   surRayon(surChoix) { this.presenterRayon = surChoix; }
 
   ouvrirHangar() {
     oublierNouveautes();
-    this.stats = lireStats();
     this.skin = lireSkin();
-    this.debloques = lireDebloques();
-    $('hangar-onglets').replaceChildren(...Object.entries(CATALOGUE).map(([type, { titre, options }]) => {
+    ecrire($('hangar-stats'), `Record ${metres(lireStats().distance)}`);
+    $('hangar-onglets').replaceChildren(...Object.entries(CATALOGUE).map(([type, { titre }]) => {
       const onglet = document.createElement('button');
-      const nombre = document.createElement('small');
-      const ids = Object.keys(options);
-      nombre.textContent = `${ids.filter((id) => this.debloques.has(`${type}/${id}`)).length}/${ids.length}`;
       onglet.dataset.type = type;
-      onglet.append(titre, nombre);
-      onglet.addEventListener('click', () => this.montrerRayon(type));
+      onglet.append(titre, document.createElement('small'));
+      onglet.addEventListener('click', () => {
+        this.montrerRayon(type);
+        this.presenterRayon(type);
+      });
       return onglet;
     }));
-    this.montrerRayon(this.rayon ?? 'couleur'); // on retrouve le dernier rayon consulté
+    const rayon = this.rayon ?? 'couleur'; // on retrouve le dernier rayon consulté
+    this.montrerRayon(rayon);
+    this.presenterRayon(rayon);
     this.changerEtat('hangar');
     $('btn-hangar-retour').focus({ preventScroll: true });
   }
 
-  /** Affiche les cartes d'une catégorie et tourne l'oiseau pour bien la montrer. */
+  /** Affiche le solde et les cartes d'une catégorie ; efface l'aperçu éventuel. */
   montrerRayon(type) {
     this.rayon = type;
-    for (const o of $('hangar-onglets').children) o.setAttribute('aria-pressed', o.dataset.type === type);
+    this.solde = lireSolde();
+    this.debloques = lireDebloques();
+    ecrire($('hangar-solde'), nombre(this.solde));
+    for (const o of $('hangar-onglets').children) {
+      const ids = Object.keys(CATALOGUE[o.dataset.type].options);
+      o.setAttribute('aria-pressed', o.dataset.type === type);
+      o.lastChild.textContent = `${ids.filter((id) => this.debloques.has(`${o.dataset.type}/${id}`)).length}/${ids.length}`;
+    }
     const { titre, options } = CATALOGUE[type];
     const grille = $('hangar-grille');
     grille.setAttribute('aria-label', titre);
     grille.replaceChildren(...Object.entries(options).map(([id, option]) => this.creerCarte(type, id, option)));
     grille.scrollTop = 0;
-    this.afficherStats();
-    this.essayerSkin(this.skin); // efface l'aperçu éventuel du rayon précédent
-    this.presenterRayon(type);
+    this.essayerSkin(this.skin);
+    this.proposer(null);
   }
 
-  afficherStats() {
-    ecrire($('hangar-stats'), `${pluriel(this.stats.etoiles, 'étoile')}, record ${metres(this.stats.distance)}`);
-  }
-
-  /** Une carte libre équipe l'élément ; une carte verrouillée le montre seulement sur l'oiseau. */
+  /** Une carte possédée équipe l'élément ; les autres le montrent seulement sur l'oiseau. */
   creerCarte(type, id, option) {
-    const libre = this.debloques.has(`${type}/${id}`);
+    const possede = this.debloques.has(`${type}/${id}`);
     const etiquette = document.createElement('label');
     etiquette.className = 'choix-skin';
-    etiquette.classList.toggle('verrouille', !libre);
+    etiquette.classList.toggle('verrouille', !possede);
     etiquette.classList.toggle('equipe', this.skin[type] === id);
     const radio = document.createElement('input');
     Object.assign(radio, { type: 'radio', name: `skin-${type}`, value: id, checked: this.skin[type] === id });
     radio.addEventListener('change', () => {
-      if (!libre) {
+      if (possede) this.equiper(type, id);
+      else {
         this.essayerSkin({ ...this.skin, [type]: id });
-        const reste = option.etoiles - this.stats.etoiles;
-        ecrire($('hangar-stats'), `${option.nom} : ${option.etoiles ? `encore ${pluriel(reste, 'étoile')}` : `${metres(option.distance)} en une partie`}`);
-        return;
+        this.proposer({ type, id });
       }
-      this.skin[type] = id;
-      this.choisirSkin({ ...this.skin });
-      this.afficherStats();
-      for (const c of $('hangar-grille').children) c.classList.toggle('equipe', c === etiquette);
     });
     const carte = document.createElement('span');
     const pastille = document.createElement('i');
@@ -264,14 +267,53 @@ export class Interface {
     const nom = document.createElement('b');
     nom.textContent = option.nom;
     carte.append(pastille, nom);
-    if (!libre) {
+    if (!possede) {
       const condition = document.createElement('small');
-      condition.textContent = option.etoiles ? `${option.etoiles} ★` : metres(option.distance);
-      etiquette.title = option.etoiles ? `${option.etoiles} étoiles au total` : `Parcourir ${metres(option.distance)} en une partie`;
+      condition.textContent = option.prix ? `${option.prix} ★` : metres(option.distance);
+      condition.classList.toggle('abordable', option.prix <= this.solde);
+      etiquette.title = option.prix ? `${option.prix} étoiles` : `Prestige : parcourir ${metres(option.distance)} en une partie`;
       carte.append(condition);
     }
     etiquette.append(radio, carte);
     return etiquette;
+  }
+
+  equiper(type, id) {
+    this.skin = { ...this.skin, [type]: id };
+    this.choisirSkin(this.skin);
+    this.proposer(null);
+    for (const c of $('hangar-grille').children) c.classList.toggle('equipe', c.firstChild.value === id);
+  }
+
+  /** Sous l'oiseau : bouton d'achat de l'élément essayé, ou ce qu'il manque pour l'obtenir. */
+  proposer(apercu) {
+    this.apercu = apercu;
+    const { nom, prix, distance } = apercu ? CATALOGUE[apercu.type].options[apercu.id] : {};
+    const achetable = prix <= this.solde;
+    $('btn-acheter').hidden = !achetable;
+    if (achetable) ecrire($('btn-acheter'), `Acheter (${nombre(prix)} ★)`);
+    ecrire($('hangar-info'), !apercu ? "Glissez pour tourner l'oiseau"
+      : achetable ? nom
+        : prix ? `${nom} : il manque ${nombre(prix - this.solde)} ★`
+          : `${nom} : record de ${metres(distance)} à atteindre`);
+  }
+
+  /** L'élément acheté est équipé aussitôt. */
+  acheterApercu() {
+    if (!this.apercu) return;
+    const { type, id } = this.apercu;
+    if (!acheter(type, id)) return;
+    this.skin = { ...this.skin, [type]: id };
+    this.choisirSkin(this.skin);
+    this.montrerRayon(type);
+    $('hangar-grille').querySelector('input:checked')?.focus({ preventScroll: true }); // le bouton vient de disparaître
+    this.feterAchat();
+  }
+
+  tirerTenue() {
+    this.skin = tirerSkin(this.skin);
+    this.choisirSkin(this.skin);
+    this.montrerRayon(this.rayon);
   }
 
   ouvrirTop() {
@@ -350,7 +392,7 @@ export class Interface {
     ecrire($('fin-detail'), rang === 1 ? 'Nouveau record !'
       : rang ? `${rang}e de votre Top 10` : 'Pas dans le Top 10 cette fois.');
     ecrire($('fin-etoiles'), debloques.length ? `Débloqué au Hangar : ${enumerer(debloques)}`
-      : `${pluriel(etoiles, 'étoile')} (${lireStats().etoiles} au total)`);
+      : `${pluriel(etoiles, 'étoile')} (solde : ${nombre(lireSolde())} ★)`);
     $('fin-etoiles').classList.toggle('deblocage', debloques.length > 0);
     ecrire($('fin-top-titre'), `Top 10 ${CONFIG[mode].nom}`);
     remplirTop($('fin-liste'), mode, rang);

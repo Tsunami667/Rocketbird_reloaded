@@ -28,7 +28,9 @@ Des séquences scriptées s'intercalent sur sa trajectoire, avec au moins 18 m d
 
 ## Hangar
 
-Des couleurs d'oiseau, des fusées, des traînées et des casques se débloquent avec le total d'étoiles attrapées ou la meilleure distance. Le catalogue et les conditions sont dans `js/skins.js`, les formes et les effets dans `js/oiseau.js`. Toucher un élément verrouillé le montre sur l'oiseau sans l'équiper. Un élément gagné reste acquis, même si sa condition change ensuite.
+Chaque étoile attrapée s'ajoute au solde (`starBalance` dans le navigateur), à dépenser en couleurs d'oiseau, fusées, traînées et casques. Trois éléments de prestige ne s'achètent pas : ils se gagnent avec un record de distance. Toucher un élément non possédé le montre sur l'oiseau, avec son bouton d'achat. Un élément obtenu reste acquis.
+
+Le catalogue et les prix sont dans `js/skins.js`, les formes et les effets dans `js/oiseau.js`.
 
 ## Trophées
 
@@ -84,7 +86,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=17` (`?v=18`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=18` (`?v=19`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 

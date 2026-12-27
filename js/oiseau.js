@@ -72,6 +72,7 @@ export class Oiseau {
     this.particules = particules;
     this.eclats = new Particules(scene, 110, FORMES.etincelle); // étincelles ou flocons de la traînée
     this.angleAccueil = FACE;
+    this.elanRotation = 0; // radians par seconde
     this.groupe = new THREE.Group();   // position dans le monde
     this.corps = new THREE.Group();    // inclinaisons et animations
     this.groupe.add(this.corps);
@@ -542,10 +543,25 @@ export class Oiseau {
   /** Oriente l'aperçu : de côté pour la fusée, de dos pour la traînée, sinon de trois quarts face. */
   presenter(type) {
     this.angleAccueil = { fusee: 1.25, trainee: -0.5 }[type] ?? FACE;
+    this.elanRotation = 0;
+    // Après plusieurs tours à la main, il revient par le plus court chemin
+    const tour = Math.PI * 2, r = this.corps.rotation;
+    r.y -= Math.round((r.y - this.angleAccueil) / tour) * tour;
+  }
+
+  /** Rotation à la main, au Hangar. L'animation d'attente continue autour du nouvel angle. */
+  tourner(angle) {
+    this.angleAccueil += angle;
+    this.corps.rotation.y += angle;
   }
 
   /** Vol stationnaire de l'écran d'accueil. */
   planer(dt) {
+    // Lancé d'un geste vif, il continue un instant sur son élan
+    if (Math.abs(this.elanRotation) > 0.01) {
+      this.tourner(this.elanRotation * dt);
+      this.elanRotation = amortir(this.elanRotation, 0, 3.5, dt);
+    }
     this.groupe.position.y = VOL.altitude + Math.sin(this.temps * 2) * 0.14;
     this.corps.rotation.y = amortir(this.corps.rotation.y, this.angleAccueil + Math.sin(this.temps * 0.7) * 0.35, 3, dt);
     this.animer(dt, 16, 0.6, 0);

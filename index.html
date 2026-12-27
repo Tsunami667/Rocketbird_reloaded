@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 
   <!-- Three.js est chargé depuis un CDN, sans étape de build.
        Le suffixe ?v=N évite que le navigateur garde d'anciens fichiers :
@@ -29,24 +29,24 @@
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-        "./js/config.js": "./js/config.js?v=17",
-        "./js/controles.js": "./js/controles.js?v=17",
-        "./js/defis.js": "./js/defis.js?v=17",
-        "./js/interface.js": "./js/interface.js?v=17",
-        "./js/modeles.js": "./js/modeles.js?v=17",
-        "./js/monde.js": "./js/monde.js?v=17",
-        "./js/oiseau.js": "./js/oiseau.js?v=17",
-        "./js/outils.js": "./js/outils.js?v=17",
-        "./js/pluie.js": "./js/pluie.js?v=17",
-        "./js/scores.js": "./js/scores.js?v=17",
-        "./js/vent.js": "./js/vent.js?v=17",
-        "./js/sons.js": "./js/sons.js?v=17",
-        "./js/neige.js": "./js/neige.js?v=17",
-        "./js/skins.js": "./js/skins.js?v=17",
-        "./js/sequences.js": "./js/sequences.js?v=17",
-        "./js/sol.js": "./js/sol.js?v=17",
-        "./js/parcours.js": "./js/parcours.js?v=17",
-        "./js/particules.js": "./js/particules.js?v=17"
+        "./js/config.js": "./js/config.js?v=18",
+        "./js/controles.js": "./js/controles.js?v=18",
+        "./js/defis.js": "./js/defis.js?v=18",
+        "./js/interface.js": "./js/interface.js?v=18",
+        "./js/modeles.js": "./js/modeles.js?v=18",
+        "./js/monde.js": "./js/monde.js?v=18",
+        "./js/oiseau.js": "./js/oiseau.js?v=18",
+        "./js/outils.js": "./js/outils.js?v=18",
+        "./js/pluie.js": "./js/pluie.js?v=18",
+        "./js/scores.js": "./js/scores.js?v=18",
+        "./js/vent.js": "./js/vent.js?v=18",
+        "./js/sons.js": "./js/sons.js?v=18",
+        "./js/neige.js": "./js/neige.js?v=18",
+        "./js/skins.js": "./js/skins.js?v=18",
+        "./js/sequences.js": "./js/sequences.js?v=18",
+        "./js/sol.js": "./js/sol.js?v=18",
+        "./js/parcours.js": "./js/parcours.js?v=18",
+        "./js/particules.js": "./js/particules.js?v=18"
       }
     }
   </script>
@@ -134,13 +134,27 @@
     <div class="entete">
       <div>
         <h2>Hangar</h2>
-        <p class="aide" id="hangar-stats" aria-live="polite"></p>
+        <p class="aide" id="hangar-stats"></p>
       </div>
+      <p id="hangar-bourse" aria-label="Solde d'étoiles">★ <strong id="hangar-solde">0</strong></p>
+      <button id="btn-hasard" class="bouton secondaire" type="button" title="Tenue aléatoire" aria-label="Tenue aléatoire">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="4" y="4" width="24" height="24" rx="6"/>
+          <circle cx="11" cy="11" r="2.4"/><circle cx="21" cy="11" r="2.4"/><circle cx="16" cy="16" r="2.4"/>
+          <circle cx="11" cy="21" r="2.4"/><circle cx="21" cy="21" r="2.4"/>
+        </svg>
+        <span>Aléatoire</span>
+      </button>
       <button id="btn-hangar-retour" class="bouton">Retour</button>
     </div>
     <div id="hangar-onglets"></div>
     <div id="hangar-grille" role="radiogroup"></div>
   </section>
+  <!-- Sous l'oiseau, dans la partie libre de l'écran -->
+  <div id="hangar-achat">
+    <p id="hangar-info" aria-live="polite"></p>
+    <button id="btn-acheter" class="bouton" type="button" hidden></button>
+  </div>
 
   <!-- Classements, ouverts depuis l'accueil -->
   <section id="ecran-scores" class="ecran">
@@ -221,7 +235,7 @@
       document.getElementById('erreur').textContent = texte;
     }
   </script>
-  <script type="module" src="js/main.js?v=17"
+  <script type="module" src="js/main.js?v=18"
     onerror="afficherErreur('Le jeu n\'a pas pu se charger. Vérifiez la connexion et passez par un serveur local (voir README).')"></script>
 </body>
 </html>
