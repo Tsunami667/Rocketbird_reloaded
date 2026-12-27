@@ -70,7 +70,7 @@ export const CARBURANT = {
   max: 100,
   facteurVitesseMax: 2, // la consommation est doublée à la vitesse maximale
   seuilBas: 25,         // la jauge devient rouge
-  seuilSauvetage: 15,   // défi « Panne sèche évitée »
+  seuilSauvetage: 10,   // défi « Sur le fil »
   seuilToux: 20,        // la fusée toussote et l'icône clignote
 };
 
@@ -83,7 +83,7 @@ export const STOCKAGE = {
   solde: 'starBalance',               // étoiles à dépenser au Hangar
   etoiles: 'rocketbird.etoiles',      // total attrapé, toutes parties confondues
   meilleure: 'rocketbird.meilleure',  // meilleure distance, tous modes confondus
-  defis: 'rocketbird.defis',          // progression des défis et trophées gagnés
+  defis: 'rocketbird.defis',          // progression des défis, trophées réussis et réclamés
   skin: 'rocketbird.skin',            // cosmétiques équipés
   debloques: 'rocketbird.debloques',  // cosmétiques acquis
   nouveautes: 'rocketbird.nouveautes', // 'oui' : pastille sur le bouton Hangar

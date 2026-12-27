@@ -98,6 +98,8 @@ export class Sons {
 
   achat() { [988, 1319].forEach((f, i) => this.note(f, i * 0.08, 0.22, { volume: 0.18 })); }
 
+  recompense() { [784, 988, 1175, 1568, 1976].forEach((f, i) => this.note(f, i * 0.07, 0.28, { volume: 0.17 })); }
+
   trophee() { [784, 1047, 1568].forEach((f, i) => this.note(f, i * 0.11, 0.3, { volume: 0.16 })); }
 
   decompte() { this.note(520, 0, 0.12, { volume: 0.2 }); }

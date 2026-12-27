@@ -95,6 +95,11 @@ class Jeu {
       },
     });
     this.ecouterRotation(toile);
+    this.interface.surReclamation(() => {
+      this.sons.debloquer();
+      this.sons.recompense();
+      this.particules.eclater(this.oiseau.groupe.position, 34, ['#ffd84a', '#ffbf1f', '#fff3b0'], 6);
+    });
     this.interface.surRayon((type) => this.oiseau.presenter(type));
     this.controles.sensibilite = lireSensibilite();
     this.interface.surSensibilite(this.controles.sensibilite, (s) => {
@@ -209,6 +214,7 @@ class Jeu {
     this.aBouge = false;
     this.xDepart = this.oiseau.x;
     this.etoiles = 0;
+    this.granges = 0; // traversées de part en part
     this.sauvetages = 0; // étoiles prises juste avant la panne sèche
     this.defis.commencer();
     this.secousse = 0;
@@ -377,7 +383,7 @@ class Jeu {
       this.interface.masquerMessage();
     }
     this.monde.avancer(d, this.oiseau.x);
-    const { etoiles, choc } = this.parcours.avancer(d, dt, this.oiseau.x, this.vitesse, difficulte);
+    const { etoiles, choc, granges } = this.parcours.avancer(d, dt, this.oiseau.x, this.vitesse, difficulte);
 
     this.carburant -= fuelDrainRate * THREE.MathUtils.lerp(1, CARBURANT.facteurVitesseMax, difficulte) * dt;
     for (const position of etoiles) {
@@ -393,6 +399,7 @@ class Jeu {
     this.oiseau.tousse = this.carburant < CARBURANT.seuilToux;
     this.interface.actualiser(this.distance, this.carburant);
 
+    this.granges += granges;
     this.annoncerTrophees(this.defis.suivre(this.partie));
 
     if (choc) this.perdre(true);
@@ -401,12 +408,14 @@ class Jeu {
 
   /** Partie en cours, telle que les défis la mesurent. */
   get partie() {
-    return { mode: this.idMode, distance: Math.floor(this.distance), etoiles: this.etoiles, sauvetages: this.sauvetages };
+    const { idMode: mode, etoiles, sauvetages, granges } = this;
+    return { mode, distance: Math.floor(this.distance), etoiles, sauvetages, granges };
   }
 
-  annoncerTrophees(noms) {
-    if (!noms.length) return;
-    for (const nom of noms) this.interface.annoncerTrophee(nom);
+  /** @param defis entrées de DEFIS qui viennent d'être réussies */
+  annoncerTrophees(defis) {
+    if (!defis.length) return;
+    for (const defi of defis) this.interface.annoncerTrophee(defi);
     this.sons.trophee();
   }
 

@@ -150,46 +150,81 @@ export class Interface {
 
   // ---------- Trophées ----------
 
+  /** `surChoix` est appelé à chaque récompense versée. */
+  surReclamation(surChoix) { this.feterRecompense = surChoix; }
+
   ouvrirTrophees() {
-    this.defis.oublierNouveau();
-    const { acquis } = this.defis;
-    ecrire($('trophees-bilan'), `${acquis.size} sur ${DEFIS.length} débloqués`);
-    $('trophees-liste').replaceChildren(...DEFIS.map((defi) => this.creerTrophee(defi)));
+    // Les récompenses à réclamer d'abord, puis les défis en cours ; ceux déjà réclamés à la fin
+    const ordre = ['areclamer', 'encours', 'reclame'];
+    const defis = [...DEFIS].sort((a, b) => ordre.indexOf(this.defis.etat(a.id)) - ordre.indexOf(this.defis.etat(b.id)));
+    $('trophees-liste').replaceChildren(...defis.map((defi) => this.creerTrophee(defi)));
+    this.actualiserBilan();
     this.changerEtat('trophees');
     $('trophees-liste').scrollTop = 0;
     $('btn-trophees-retour').focus({ preventScroll: true });
   }
 
-  creerTrophee({ id, nom, texte, but, unite = '' }) {
-    const gagne = this.defis.acquis.has(id);
-    const valeur = Math.min(Math.floor(this.defis.valeurs[id] ?? 0), but);
+  actualiserBilan() {
+    ecrire($('trophees-bilan'), `${this.defis.acquis.size} sur ${DEFIS.length} réussis`);
+    ecrire($('trophees-solde'), nombre(lireSolde()));
+  }
+
+  creerTrophee(defi) {
+    const { id, palier, recompense, nom, texte, but, unite = '' } = defi;
+    const etat = this.defis.etat(id);
+    const valeur = Math.min(Math.floor(this.defis.valeurs[id]), but);
     const element = (balise, classe, contenu = '') => {
       const e = document.createElement(balise);
       e.className = classe;
       e.textContent = contenu;
       return e;
     };
-    const ligne = element('li', gagne ? 'trophee gagne' : 'trophee');
+    const carte = element('li', `trophee ${etat} ${palier}`);
     const coupe = $('btn-trophees').querySelector('svg').cloneNode(true);
     const barre = element('span', 'progression');
     barre.append(element('i', ''));
-    barre.firstChild.style.width = `${gagne ? 100 : (valeur / but) * 100}%`;
-    const statut = element('small', 'statut', gagne ? 'Débloqué' : `${nombre(valeur)} / ${nombre(but)} ${unite}`.trim());
-    ligne.append(coupe, element('b', '', nom), element('span', 'consigne', texte), barre, statut);
-    return ligne;
+    barre.firstChild.style.width = `${etat === 'encours' ? (valeur / but) * 100 : 100}%`;
+    const statut = element('small', 'statut', etat === 'reclame' ? 'Réclamé'
+      : etat === 'areclamer' ? 'Réussi' : `${nombre(valeur)} / ${nombre(but)} ${unite}`.trim());
+    carte.append(coupe, element('b', '', nom), element('span', 'prime', `+${recompense} ★`), element('span', 'consigne', texte), barre, statut);
+    if (etat === 'areclamer') {
+      const bouton = element('button', 'reclamer', `Réclamer +${recompense} ★`);
+      bouton.setAttribute('aria-label', `${nom} : réclamer ${recompense} étoiles`);
+      bouton.addEventListener('click', () => this.reclamer(defi, carte));
+      carte.append(bouton);
+    }
+    return carte;
+  }
+
+  /** La carte passe à « Réclamé » sur place, et les étoiles rejoignent le solde. */
+  reclamer(defi, carte) {
+    if (!this.defis.reclamer(defi.id)) return;
+    const nouvelle = this.creerTrophee(defi);
+    nouvelle.classList.add('versee');
+    carte.replaceWith(nouvelle);
+    this.actualiserBilan();
+    const bourse = $('trophees-bourse'), gain = document.createElement('i');
+    gain.className = 'gain';
+    gain.textContent = `+${defi.recompense} ★`;
+    gain.addEventListener('animationend', () => gain.remove());
+    bourse.append(gain);
+    // Le bouton vient de disparaître : le clavier passe à la récompense suivante
+    ($('trophees-liste').querySelector('.reclamer') ?? $('btn-trophees-retour')).focus({ preventScroll: true });
+    this.feterRecompense();
   }
 
   /** Petite annonce en haut de l'écran ; plusieurs trophées passent l'un après l'autre. */
-  annoncerTrophee(nom) {
-    this.toasts.push(nom);
+  annoncerTrophee(defi) {
+    this.toasts.push(defi);
     if (!$('toast').classList.contains('visible')) this.toastSuivant();
   }
 
   toastSuivant() {
-    const toast = $('toast'), nom = this.toasts.shift();
+    const toast = $('toast'), defi = this.toasts.shift();
     toast.classList.remove('visible');
-    if (!nom) return;
-    ecrire($('toast-nom'), nom);
+    if (!defi) return;
+    ecrire($('toast-nom'), defi.nom);
+    ecrire($('toast-prime'), `Défi réussi : +${defi.recompense} ★ à réclamer`);
     void toast.offsetWidth; // relance l'animation
     toast.classList.add('visible');
   }
@@ -334,9 +369,9 @@ export class Interface {
   changerEtat(etat) {
     document.body.dataset.etat = etat;
     // Pastilles jaunes de l'accueil
-    for (const [id, nom, nouveau] of [['btn-hangar', 'Hangar', aDesNouveautes()], ['btn-trophees', 'Trophées', this.defis.nouveau]]) {
+    for (const [id, nom, nouveau] of [['btn-hangar', 'Hangar', aDesNouveautes()], ['btn-trophees', 'Trophées', this.defis.resteAReclamer]]) {
       $(id).classList.toggle('nouveautes', nouveau);
-      $(id).setAttribute('aria-label', nouveau ? `${nom}, nouveautés à découvrir` : nom);
+      $(id).setAttribute('aria-label', !nouveau ? nom : id === 'btn-hangar' ? `${nom}, nouveautés à découvrir` : `${nom}, récompenses à réclamer`);
     }
   }
 

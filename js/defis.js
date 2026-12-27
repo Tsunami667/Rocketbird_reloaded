@@ -1,69 +1,68 @@
 // Défis et trophées : définition, suivi pendant la partie et sauvegarde.
 import { CARBURANT, CONFIG, STOCKAGE } from './config.js';
 import { ecrire, lireJson, lireTop } from './scores.js';
-import { CATALOGUE, lireDebloques, lireStats } from './skins.js';
-
-const DISTANCE_TOUR = 300; // à atteindre dans chaque mode pour « Globe-trotteur »
+import { CATALOGUE, lireDebloques, lireStats, recevoirEtoiles } from './skins.js';
 
 /**
  * `mesure` donne la valeur atteinte, comparée à `but`. Elle reçoit la partie en cours `p`
- * ({ mode, distance, etoiles, sauvetages }) et le bilan `b` d'avant cette partie.
+ * ({ mode, distance, etoiles, sauvetages, granges }) et le bilan `b` d'avant cette partie.
+ * `recompense` : étoiles versées au solde du Hangar. `palier` : couleur de la coupe.
  */
 export const DEFIS = [
-  { id: 'premier', nom: 'Premier vol', texte: 'Atteindre 250 m, tous modes', but: 250, unite: 'm', mesure: (p, b) => Math.max(p.distance, ...Object.values(b.records)) },
-  { id: 'chasseur', nom: "Chasseur d'étoiles", texte: 'Attraper 10 étoiles en une partie', but: 10, mesure: (p) => p.etoiles },
-  { id: 'panne', nom: 'Panne sèche évitée', texte: `Attraper une étoile sous ${CARBURANT.seuilSauvetage} % de carburant`, but: 1, mesure: (p) => p.sauvetages },
-  { id: 'tempete', nom: 'Dans la tempête', texte: 'Atteindre 300 m en Turbo Rocket', but: 300, unite: 'm', mesure: (p, b) => dans('turbo', p, b) },
-  { id: 'polaire', nom: 'Pilote polaire', texte: 'Atteindre 500 m en Difficile', but: 500, unite: 'm', mesure: (p, b) => dans('difficile', p, b) },
-  { id: 'globe', nom: 'Globe-trotteur', texte: `Atteindre ${DISTANCE_TOUR} m dans les 4 modes`, but: 4, mesure: (p, b) => Object.keys(CONFIG).filter((m) => dans(m, p, b) >= DISTANCE_TOUR).length },
-  { id: 'collection', nom: 'Collectionneur', texte: 'Obtenir 5 éléments au Hangar', but: 5, mesure: (p, b) => b.elements },
-  { id: 'legende', nom: 'Légende du ciel', texte: 'Cumuler 100 étoiles au total', but: 100, mesure: (p, b) => b.etoiles + p.etoiles },
-  { id: 'veteran', nom: 'Vétéran', texte: 'Parcourir 1 500 m en Normal', but: 1500, unite: 'm', mesure: (p, b) => dans('normal', p, b) },
-  { id: 'marathon', nom: 'Marathonien', texte: 'Voler 10 000 m au total', but: 10000, unite: 'm', mesure: (p, b) => b.cumul + p.distance },
+  { id: 'echauffement', palier: 'bronze', recompense: 10, nom: 'Échauffement', texte: 'Atteindre 1 000 m en Facile', but: 1000, unite: 'm', mesure: (p, b) => dans('facile', p, b) },
+  { id: 'habitue', palier: 'bronze', recompense: 20, nom: 'Habitué du ciel', texte: 'Atteindre 1 500 m en Normal', but: 1500, unite: 'm', mesure: (p, b) => dans('normal', p, b) },
+  { id: 'glouton', palier: 'bronze', recompense: 20, nom: "Glouton d'étoiles", texte: 'Attraper 15 étoiles en une partie', but: 15, mesure: (p) => p.etoiles },
+  { id: 'fil', palier: 'argent', recompense: 25, nom: 'Sur le fil', texte: `Attraper une étoile sous ${CARBURANT.seuilSauvetage} % de carburant`, but: 1, mesure: (p) => p.sauvetages },
+  { id: 'precision', palier: 'argent', recompense: 25, nom: 'Pilote de précision', texte: 'Traverser 3 granges en une partie', but: 3, mesure: (p) => p.granges },
+  { id: 'collectionneur', palier: 'argent', recompense: 25, nom: 'Collectionneur', texte: 'Obtenir 8 éléments au Hangar', but: 8, mesure: (p, b) => b.elements },
+  { id: 'glisse', palier: 'argent', recompense: 30, nom: 'As de la glisse', texte: 'Atteindre 1 000 m en Difficile', but: 1000, unite: 'm', mesure: (p, b) => dans('difficile', p, b) },
+  { id: 'acharne', palier: 'argent', recompense: 30, nom: 'Acharné', texte: 'Attraper 250 étoiles au total', but: 250, mesure: (p, b) => b.etoiles + p.etoiles },
+  { id: 'dompteur', palier: 'or', recompense: 40, nom: 'Dompteur de tempête', texte: 'Atteindre 750 m en Turbo Rocket', but: 750, unite: 'm', mesure: (p, b) => dans('turbo', p, b) },
+  // Deux objectifs au choix : la progression est celle du plus avancé, en pourcentage
+  { id: 'rocketbird', palier: 'or', recompense: 75, nom: 'Légende de RocketBird', texte: '2 500 m en Difficile ou 1 500 m en Turbo', but: 100, unite: '%',
+    mesure: (p, b) => Math.max(dans('difficile', p, b) / 2500, dans('turbo', p, b) / 1500) * 100 },
 ];
 
 /** Meilleure distance dans un mode, partie en cours comprise. */
 const dans = (mode, p, b) => Math.max(b.records[mode], p.mode === mode ? p.distance : 0);
 
-/** Éléments gagnés au Hangar, sans compter ceux offerts au départ. */
+/** Éléments obtenus au Hangar, sans compter ceux offerts au départ. */
 const compterElements = () => lireDebloques().size - Object.keys(CATALOGUE).length;
+
+const AUCUNE_PARTIE = { mode: null, distance: 0, etoiles: 0, sauvetages: 0, granges: 0 };
 
 export class Defis {
   constructor() {
-    const { valeurs, acquis, nouveau } = lireJson(STOCKAGE.defis, {});
-    this.valeurs = { ...valeurs }; // meilleure valeur atteinte, par défi
-    this.acquis = new Set(Array.isArray(acquis) ? acquis : []);
-    this.nouveau = nouveau === true; // pastille sur le bouton de l'accueil
-    // Les exploits d'avant les trophées comptent : ils sont validés dès la première ouverture
-    this.commencer();
-    this.suivre({ mode: null, distance: 0, etoiles: 0, sauvetages: 0 });
+    const { valeurs, acquis, reclames } = lireJson(STOCKAGE.defis, {});
+    // Les défis d'une ancienne version du jeu, absents de la liste, sont oubliés
+    const connus = (ids) => new Set(DEFIS.map(({ id }) => id).filter((id) => Array.isArray(ids) && ids.includes(id)));
+    this.valeurs = Object.fromEntries(DEFIS.map(({ id }) => [id, Number(valeurs?.[id]) || 0])); // meilleure valeur atteinte
+    this.acquis = connus(acquis);
+    this.reclames = connus(reclames); // récompense déjà versée
+    // Les exploits déjà enregistrés comptent : ils sont validés dès la première ouverture
+    this.verifier();
   }
 
   /** Relève le bilan au départ d'une partie : rien n'est relu dans le stockage pendant le vol. */
   commencer() {
-    const tops = Object.keys(CONFIG).map((mode) => [mode, lireTop(mode)]);
     this.bilan = {
-      records: Object.fromEntries(tops.map(([mode, top]) => [mode, top[0]?.distance ?? 0])),
+      records: Object.fromEntries(Object.keys(CONFIG).map((mode) => [mode, lireTop(mode)[0]?.distance ?? 0])),
       etoiles: lireStats().etoiles,
       elements: compterElements(),
-      // Avant les trophées, le total n'était pas suivi : on part de la somme des Top 10
-      cumul: this.valeurs.marathon ?? tops.flatMap(([, top]) => top).reduce((s, { distance }) => s + distance, 0),
     };
   }
 
-  /** @returns {string[]} noms des défis qui viennent d'être réussis */
+  /** @returns {object[]} défis qui viennent d'être réussis */
   suivre(partie) {
     const reussis = [];
-    for (const { id, nom, but, mesure } of DEFIS) {
-      const valeur = this.valeurs[id] = Math.max(Number(this.valeurs[id]) || 0, mesure(partie, this.bilan));
+    for (const defi of DEFIS) {
+      const { id, but, mesure } = defi;
+      const valeur = this.valeurs[id] = Math.max(this.valeurs[id], mesure(partie, this.bilan));
       if (valeur < but || this.acquis.has(id)) continue;
       this.acquis.add(id);
-      reussis.push(nom);
+      reussis.push(defi);
     }
-    if (reussis.length) {
-      this.nouveau = true;
-      this.enregistrer();
-    }
+    if (reussis.length) this.enregistrer();
     return reussis;
   }
 
@@ -75,18 +74,30 @@ export class Defis {
     return reussis;
   }
 
-  /** Après un achat au Hangar, hors de toute partie. */
+  /** Hors de toute partie : à l'ouverture du jeu et après un achat au Hangar. */
   verifier() {
     this.commencer();
-    return this.suivre({ mode: null, distance: 0, etoiles: 0, sauvetages: 0 });
+    return this.suivre(AUCUNE_PARTIE);
   }
 
-  oublierNouveau() {
-    this.nouveau = false;
+  /** @returns {'encours'|'areclamer'|'reclame'} */
+  etat(id) {
+    if (this.reclames.has(id)) return 'reclame';
+    return this.acquis.has(id) ? 'areclamer' : 'encours';
+  }
+
+  get resteAReclamer() { return this.acquis.size > this.reclames.size; }
+
+  /** Verse la récompense d'un défi réussi, une seule fois. @returns {boolean} faux s'il n'y a rien à verser */
+  reclamer(id) {
+    if (this.etat(id) !== 'areclamer') return false;
+    this.reclames.add(id);
     this.enregistrer();
+    recevoirEtoiles(DEFIS.find((d) => d.id === id).recompense);
+    return true;
   }
 
   enregistrer() {
-    ecrire(STOCKAGE.defis, JSON.stringify({ valeurs: this.valeurs, acquis: [...this.acquis], nouveau: this.nouveau }));
+    ecrire(STOCKAGE.defis, JSON.stringify({ valeurs: this.valeurs, acquis: [...this.acquis], reclames: [...this.reclames] }));
   }
 }

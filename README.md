@@ -28,13 +28,13 @@ Des séquences scriptées s'intercalent sur sa trajectoire, avec au moins 18 m d
 
 ## Hangar
 
-Chaque étoile attrapée s'ajoute au solde (`starBalance` dans le navigateur), à dépenser en couleurs d'oiseau, fusées, traînées et casques. Trois éléments de prestige ne s'achètent pas : ils se gagnent avec un record de distance. Toucher un élément non possédé le montre sur l'oiseau, avec son bouton d'achat. Un élément obtenu reste acquis.
+Chaque étoile attrapée s'ajoute au solde (`starBalance` dans le navigateur), à dépenser en couleurs d'oiseau, fusées, traînées et casques. Quatre éléments de prestige ne s'achètent pas : ils se gagnent avec un record de distance. Toucher un élément non possédé le montre sur l'oiseau, avec son bouton d'achat. Un élément obtenu reste acquis.
 
 Le catalogue et les prix sont dans `js/skins.js`, les formes et les effets dans `js/oiseau.js`.
 
 ## Trophées
 
-Dix défis, suivis pendant la partie et enregistrés dans le navigateur. Pour en ajouter un, complétez la liste `DEFIS` de `js/defis.js`.
+Dix défis, suivis pendant la partie et enregistrés dans le navigateur. Un défi réussi se réclame dans la fenêtre Trophées : sa récompense s'ajoute au solde d'étoiles du Hangar. Pour en ajouter un, complétez la liste `DEFIS` de `js/defis.js`.
 
 ## Contrôles
 
@@ -86,7 +86,7 @@ npx vercel --prod
 
 ### Après une modification
 
-Dans `index.html`, augmentez le numéro de tous les suffixes `?v=19` (`?v=20`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
+Dans `index.html`, augmentez le numéro de tous les suffixes `?v=20` (`?v=21`, etc.). Sans cela, les téléphones peuvent garder les anciens fichiers en mémoire.
 
 ## Jouer sur iPhone
 

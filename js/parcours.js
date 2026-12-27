@@ -143,7 +143,7 @@ export class Parcours {
     let perdues = false;
     for (const indice of this.voies.keys()) {
       // Retirée un peu plus loin qu'elle n'apparaît : les grands arbres ne s'effacent pas à vue
-      if (Math.abs(indice * largeurVoie - this.x) < MONDE.demiFenetre + 14) continue;
+      if (Math.abs(indice * largeurVoie - this.x) < MONDE.demiFenetre + 24) continue;
       this.voies.delete(indice);
       perdues = true;
     }
@@ -203,6 +203,8 @@ export class Parcours {
       if (Math.abs(x - nouveau) < dx + libre) continue;
       if (poses.some((p) => Math.abs(p.x - x) < p.dx + dx + 0.3)) continue;
       if (this.reserve(x, z, dx)) continue;
+      // Les ailes d'un moulin dépassent l'horizon de plus loin : pas de moulin qui surgit à vue
+      if (type === 'moulin' && !this.neuf && Math.hypot(x - this.x, z - 8) < 102) continue;
       poses.push({ x, dx });
       this.sortir(type, x, z, { ech, voie: voie.indice });
     }
@@ -310,7 +312,8 @@ export class Parcours {
 
   /**
    * Fait défiler le parcours de `d` mètres, l'oiseau étant à l'abscisse `x`.
-   * @returns {{etoiles: THREE.Vector3[], choc: boolean}} ce que l'oiseau a touché
+   * @returns {{etoiles: THREE.Vector3[], choc: boolean, granges: number}} ce que l'oiseau a touché, et les
+   *   granges qu'il vient de traverser de part en part
    */
   avancer(d, dt, x, vitesse, difficulte, touchable = true) {
     this.temps += dt;
@@ -328,7 +331,7 @@ export class Parcours {
     this.depuisEtoile += d;
     if (touchable) this.assurerEtoile(vitesse, d);
 
-    const resultat = { etoiles: [], choc: false };
+    const resultat = { etoiles: [], choc: false, granges: 0 };
     this.grange = null; // celle que l'oiseau est en train de passer
     this.actifs = this.actifs.filter((o) => {
       const zAvant = o.z;
@@ -337,6 +340,10 @@ export class Parcours {
         // Choix du joueur, fixé à l'arrivée : 0 = par la porte, -1 ou 1 = à gauche ou à droite
         o.cote ??= Math.abs(x - o.x) < TYPES.grange.murs.x ? 0 : Math.sign(x - o.x);
         this.grange = o;
+        if (touchable && o.cote === 0 && !o.traversee && o.z - o.dz > VOL.rayon) {
+          o.traversee = true;
+          resultat.granges++;
+        }
       }
       const etoile = o.type === 'etoile';
       const touche = touchable && this.touche(o, zAvant, x, etoile ? 0 : VOL.rayon);
